@@ -2,54 +2,36 @@
 
 ## Purpose
 
-The scoring model ranks near-Earth asteroid targets using simple, explainable public-data indicators.
+The scoring model converts asteroid data into explainable prospecting scores.
 
-The goal is not to prove that an asteroid is mineable. The goal is to identify which targets may deserve further study based on accessibility, close-approach opportunity, possible resource interest, scientific value, and data confidence.
+Each asteroid receives category scores that describe different reasons it may be interesting:
 
-This first scoring model is intentionally simple. It is designed to be transparent, testable, and easy to improve.
+* Accessibility
+* Close-approach opportunity
+* Possible resource interest
+* Scientific value
+* Mission difficulty
+* Data confidence
 
-## Important Warning
+The model then combines selected category scores into a total prospecting score.
 
-The scores produced by this project are preliminary screening scores.
+The purpose is to create a clear first-pass ranking system for near-Earth asteroid targets.
 
-They are **not**:
+## Scoring Scale
 
-* Mission feasibility results
-* Mining feasibility results
-* Resource reserve estimates
-* Economic valuations
-* Spacecraft trajectory solutions
-* Proof that a target contains recoverable materials
+Each score is measured from 0 to 100.
 
-A high score means:
+```text
+0   = weak indicator
+50  = moderate indicator
+100 = strong indicator
+```
 
-> This asteroid may be worth further study based on the available public indicators used in this model.
+The score does not represent certainty. It represents how strongly the available data supports that category within this simplified model.
 
-A high score does **not** mean:
+## Total Score
 
-> This asteroid is mineable or commercially valuable.
-
-## Scoring Categories
-
-The MVP uses the following score categories:
-
-1. Accessibility Score
-2. Close Approach Opportunity Score
-3. Resource Potential Score
-4. Scientific Value Score
-5. Mission Difficulty Score
-6. Confidence Score
-7. Total Score
-
-Each category is scored from 0 to 100.
-
-A score of 100 means strongest interest within this simplified model.
-
-A score of 0 means weakest interest within this simplified model.
-
-## Total Score Formula
-
-The first version uses this weighted model:
+The first MVP uses this weighted total score:
 
 ```text
 Total Score =
@@ -60,328 +42,299 @@ Total Score =
 + 0.15 * Confidence Score
 ```
 
-Mission Difficulty Score is calculated separately at first and may later be folded into the total score. This is intentional because “difficulty” can overlap with accessibility.
-
-For the MVP, the Total Score is a prospecting priority score, not a mission approval score.
+The weights are intentionally simple and can be changed later.
 
 ## Why These Weights?
 
-The MVP gives the highest weight to accessibility because early asteroid prospecting is strongly limited by whether a target is practical to observe, approach, or study.
+Accessibility receives the highest weight because early target selection depends strongly on whether a target appears practical to observe, approach, or study.
 
-Close approach opportunity is also important because nearby passages can create useful observation windows.
+Close-approach opportunity receives a strong weight because useful close approaches can create observation windows and increase target relevance.
 
-Resource potential is included, but it is not allowed to dominate the ranking because public resource indicators are uncertain.
+Resource potential is important, but it is not allowed to dominate the score because public resource indicators are uncertain.
 
-Scientific value is included because scientifically valuable targets may be important even if their commercial resource interest is unclear.
+Scientific value is included because a target may be important even without strong resource interest.
 
-Confidence is included so that incomplete data does not receive the same trust as better-characterized data.
+Confidence is included because rankings based on complete data should be trusted more than rankings based on missing or weak data.
 
-## 1. Accessibility Score
+## Category 1: Accessibility Score
 
-### Purpose
+### What It Measures
 
-Accessibility Score estimates how favorable a target looks based on simple orbital indicators.
+Accessibility Score estimates how favorable an asteroid’s orbit looks using simplified orbital indicators.
 
-This is **not** a true delta-v calculation.
-
-### Possible Input Fields
+It uses fields such as:
 
 * Earth MOID
 * Semi-major axis
 * Eccentricity
 * Inclination
 
-### First MVP Logic
+### Why It Matters
 
-A target receives a higher accessibility score if:
+An asteroid with an orbit more similar to Earth’s orbit may be more attractive for observation or future mission study.
 
-* Earth MOID is smaller
-* Inclination is lower
-* Eccentricity is moderate or low
-* Semi-major axis is closer to 1 AU
+Useful first indicators include:
 
-### Scientific Interpretation
+* Small Earth MOID
+* Low inclination
+* Semi-major axis near 1 AU
+* Lower or moderate eccentricity
 
-Low Earth MOID and Earth-like orbital elements may suggest that a target is more accessible or easier to observe.
+### MVP Scoring Idea
 
-However, true mission accessibility requires detailed trajectory analysis, launch window analysis, spacecraft constraints, and delta-v calculations.
+A target should score higher if:
 
-### Limitation
+* `earth_moid_au` is small
+* `inclination_deg` is low
+* `semi_major_axis_au` is close to 1
+* `eccentricity` is not extremely high
 
-Accessibility Score must not be described as mission delta-v.
+This is a screening score, not a full trajectory analysis.
 
-Correct wording:
+## Category 2: Close Approach Opportunity Score
 
-> This target has favorable simplified accessibility indicators.
+### What It Measures
 
-Incorrect wording:
+Close Approach Opportunity Score estimates whether an asteroid has a useful close approach to Earth.
 
-> This target is easy to reach.
-
-## 2. Close Approach Opportunity Score
-
-### Purpose
-
-Close Approach Opportunity Score estimates whether a target has a useful upcoming or recent close approach.
-
-### Possible Input Fields
+It uses fields such as:
 
 * Close approach distance
 * Close approach date
 
-### First MVP Logic
+### Why It Matters
 
-A target receives a higher score if:
+Close approaches can make an asteroid more useful for:
 
-* Close approach distance is smaller
-* Close approach date is available
-* The approach occurs within a useful planning or observation window
+* Telescope observation
+* Radar observation
+* Photometry
+* Spectroscopy
+* Public interest
+* Mission concept studies
 
-### Scientific Interpretation
+### MVP Scoring Idea
 
-Close approaches may make radar observation, spectroscopy, photometry, public interest, or mission concept studies more attractive.
+A target should score higher if:
 
-### Limitation
+* `close_approach_distance_au` is small
+* `close_approach_date` is available
+* the close approach is within a useful planning window
 
-A close approach does not automatically mean the asteroid is easy to reach by spacecraft.
+This score is about opportunity, not guaranteed mission ease.
 
-Correct wording:
+## Category 3: Resource Potential Score
 
-> This asteroid has a useful close-approach opportunity for observation or further study.
+### What It Measures
 
-Incorrect wording:
+Resource Potential Score estimates possible resource interest using physical and spectral indicators.
 
-> This asteroid is automatically a good mission target.
-
-## 3. Resource Potential Score
-
-### Purpose
-
-Resource Potential Score estimates possible resource interest using public physical or spectral indicators.
-
-This is the most sensitive score and must be handled carefully.
-
-### Possible Input Fields
+It uses fields such as:
 
 * Spectral type
 * Albedo
 * Estimated diameter
 * Absolute magnitude H
-* Data source notes
 
-### First MVP Logic
+### Why It Matters
 
-A target may receive elevated resource interest if:
+Some asteroid types may be more interesting for future resource study.
 
-* Spectral type is known and associated with broad compositional interest
-* Estimated size is large enough to be physically meaningful
-* Albedo and spectral information are available
-* The asteroid is not ranked purely because of size
+Examples:
 
-### Scientific Interpretation
+* C-type asteroids may be interesting for carbon-rich and volatile-related science.
+* S-type asteroids may be interesting as silicate-rich bodies.
+* M-type asteroids may be interesting as possible metal-rich candidates.
+* B-type asteroids may be interesting as primitive carbonaceous objects.
 
-Spectral type can suggest broad asteroid composition classes, such as carbonaceous, silicate-rich, or metallic candidates.
+### MVP Scoring Idea
 
-However, spectral classifications are not direct measurements of economically recoverable resources.
+A target may score higher if:
 
-### Critical Rule
+* spectral type is known
+* spectral type is associated with broad resource interest
+* estimated diameter is available
+* albedo supports the physical interpretation
+* the data is not too incomplete
 
-The software must not calculate dollar values for asteroid materials.
+The score should represent possible resource interest, not confirmed resource value.
 
-Do not write:
+## Category 4: Scientific Value Score
 
-> This asteroid contains trillions of dollars of platinum.
+### What It Measures
 
-Write:
+Scientific Value Score estimates how valuable a target may be for research.
 
-> This asteroid has elevated resource interest based on available physical or spectral indicators, but confidence remains limited without direct compositional measurements.
-
-### Limitation
-
-Resource Potential Score is an interest indicator, not a resource estimate.
-
-## 4. Scientific Value Score
-
-### Purpose
-
-Scientific Value Score estimates how useful or interesting a target may be for research.
-
-### Possible Input Fields
+It uses fields such as:
 
 * Spectral type
-* Size estimate
-* Unusual orbital properties
-* Data completeness
+* Size
 * Close approach opportunity
-* Known classification
+* Unusual orbital properties
+* Known mission or observation relevance
+* Data completeness
 
-### First MVP Logic
+### Why It Matters
 
-A target receives a higher scientific value score if:
+Asteroids are scientifically valuable for many reasons:
 
-* Spectral type is known
-* The target has unusual or useful properties
-* It has an observation opportunity
-* It helps represent an important asteroid class
-* It has enough data to support interpretation
+* Solar system formation
+* Primitive material studies
+* Planetary defense
+* Small-body dynamics
+* Surface evolution
+* Sample-return relevance
+* Binary asteroid studies
 
-### Scientific Interpretation
+### MVP Scoring Idea
 
-Scientific value is not the same as commercial value.
+A target should score higher if:
 
-A scientifically valuable asteroid may be useful for understanding solar system history, asteroid composition, planetary defense, or small-body dynamics.
+* it has known spectral classification
+* it has useful observation opportunities
+* it belongs to an important asteroid class
+* it has unusual or mission-relevant properties
+* it has enough data for meaningful interpretation
 
-## 5. Mission Difficulty Score
+## Category 5: Mission Difficulty Score
 
-### Purpose
+### What It Measures
 
-Mission Difficulty Score estimates simplified mission challenge.
+Mission Difficulty Score gives a simplified estimate of relative mission challenge.
 
-This is separate from Total Score in the first MVP.
-
-### Possible Input Fields
+It uses fields such as:
 
 * Inclination
 * Eccentricity
 * Earth MOID
 * Semi-major axis
 
-### First MVP Logic
+### Why It Matters
 
-A target receives a higher difficulty score if:
+Two asteroids may both be interesting, but one may be much harder to study with a spacecraft.
 
-* Inclination is high
-* Eccentricity is high
+A simplified difficulty score helps separate target interest from practical challenge.
+
+### MVP Scoring Idea
+
+A target should receive a higher difficulty score if:
+
+* inclination is high
+* eccentricity is high
 * Earth MOID is large
-* Semi-major axis is far from 1 AU
+* semi-major axis is far from 1 AU
 
-### Scientific Interpretation
+Mission Difficulty Score is calculated separately in the first MVP so that it does not double-count accessibility inside the total score.
 
-This score helps explain why some targets may be less attractive even if they have resource or scientific interest.
+## Category 6: Confidence Score
 
-### Limitation
+### What It Measures
 
-Mission Difficulty Score is not a trajectory simulation and should not be treated as a replacement for mission design software.
+Confidence Score estimates how complete and trustworthy the data is for each asteroid.
 
-## 6. Confidence Score
+It uses fields such as:
 
-### Purpose
+* Diameter availability
+* Albedo availability
+* Spectral type availability
+* Close approach data availability
+* Orbital data availability
+* Data source clarity
 
-Confidence Score estimates how much trust should be placed in the ranking.
+### Why It Matters
 
-This is essential because many asteroid properties are uncertain, missing, estimated, or model-dependent.
+A target with strong data should be interpreted differently from a target with many missing fields.
 
-### Possible Input Fields
+Confidence helps users understand whether a ranking is well-supported or uncertain.
 
-* Presence of diameter estimate
-* Presence of albedo
-* Presence of spectral type
-* Presence of close approach data
-* Presence of orbital elements
-* Data source
-* Notes about uncertainty
+### MVP Scoring Idea
 
-### First MVP Logic
+A target should score higher if:
 
-A target receives a higher confidence score if:
+* important fields are present
+* spectral type is known
+* diameter is available
+* albedo is available
+* close approach data is available
+* orbital fields are complete
+* data source is clear
 
-* More important fields are available
-* Spectral type is known
-* Diameter and albedo are available
-* Close approach information is present
-* Orbital data is complete
-* Data source is clear
+A target should score lower if:
 
-A target receives a lower confidence score if:
+* spectral type is missing
+* albedo is missing
+* diameter is missing
+* close approach data is missing
+* important values are estimated or unclear
 
-* Important fields are missing
-* Resource interest is inferred from weak indicators
-* Spectral type is unknown
-* Diameter is estimated only from H magnitude
-* Data source is unclear
+## Output Columns
 
-### Scientific Interpretation
+The ranked output table should eventually include:
 
-Confidence Score should affect how results are interpreted.
+* Name
+* Designation
+* Accessibility Score
+* Close Approach Opportunity Score
+* Resource Potential Score
+* Scientific Value Score
+* Mission Difficulty Score
+* Confidence Score
+* Total Score
+* Main ranking reason
+* Main uncertainty note
 
-A high total score with low confidence should be treated cautiously.
+## Example Output Interpretation
 
-Example:
+Example profile language:
 
-> This asteroid ranks highly, but the confidence score is low because spectral type and albedo are missing.
+```text
+Bennu ranks highly because it has strong scientific value, useful physical characterization, low Earth MOID, and possible carbonaceous resource interest. Its ranking is supported by relatively strong public data compared with less-characterized targets.
+```
 
-## Output Interpretation
+Another example:
 
-Each ranked asteroid should eventually include:
+```text
+Mithra has possible resource interest because of its M-type classification, but confidence is reduced because supporting physical data is incomplete.
+```
 
-* Total score
-* Category scores
-* Confidence score
-* Main reasons for ranking
-* Main uncertainty flags
-* Short scientific interpretation
-* Warning against overclaiming resource value
+Another example:
 
-## Example Interpretation Language
+```text
+High Inclination Demo has some scientific interest, but its accessibility score is reduced because its inclination is high compared with other sample targets.
+```
 
-Good language:
+## First MVP Assumptions
 
-> This target ranks highly because it has favorable simplified accessibility indicators, a useful close-approach opportunity, and moderate data confidence.
+The first model assumes:
 
-Good language:
+* Lower Earth MOID is better for accessibility screening
+* Lower inclination is generally better for simplified accessibility
+* Semi-major axis closer to 1 AU is generally more Earth-like
+* Very high eccentricity increases difficulty
+* Known spectral type increases interpretability
+* Available albedo and diameter improve confidence
+* Close approaches improve observation opportunity
+* Missing data should reduce confidence
 
-> This asteroid has possible resource interest based on available spectral or physical indicators, but the ranking should be treated cautiously because direct compositional measurements are not available.
-
-Bad language:
-
-> This asteroid is worth billions.
-
-Bad language:
-
-> This asteroid is easy to mine.
-
-Bad language:
-
-> This asteroid is guaranteed to contain valuable metals.
-
-## Known Limitations of the First Model
-
-The first scoring model does not include:
-
-* True delta-v calculations
-* Launch window optimization
-* Spacecraft propulsion constraints
-* Detailed thermal modeling
-* Rotation state
-* Radar shape models
-* Mass estimates with uncertainty propagation
-* Regolith properties
-* Sample return feasibility
-* Legal or economic feasibility
-* Extraction technology readiness
-* Market demand
-* Mission cost
-
-These limitations are acceptable for the first MVP because the goal is screening and ranking, not mission approval.
+These assumptions are simple but useful for building the first working model.
 
 ## Future Improvements
 
 Future versions may add:
 
-* More rigorous orbital accessibility metrics
+* More accurate orbital accessibility metrics
 * Public delta-v estimates where available
-* Automated ingestion from NASA/JPL databases
-* Taxonomy-aware resource indicators
-* Uncertainty propagation
-* Observation-window filters
+* Taxonomy-specific resource scoring
+* More detailed uncertainty handling
+* Observation window filters
 * Radar observability indicators
-* Per-score explanation text
+* Automated data ingestion
+* Per-score explanation generation
 * Dashboard visualizations
 * API endpoints
-* Research citations for each scoring assumption
 
 ## Summary
 
-The scoring model is a transparent first-pass asteroid ranking framework.
+The scoring model is a transparent first-pass ranking framework.
 
-It helps identify targets that may be worth further study, while keeping uncertainty visible and avoiding unsupported claims about asteroid mining or resource value.
+It turns asteroid data into explainable scores, ranks near-Earth asteroid targets, and keeps confidence visible so users can understand both the ranking and the uncertainty behind it.
