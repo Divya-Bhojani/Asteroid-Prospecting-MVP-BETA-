@@ -24,3 +24,6 @@ reports/sample_profiles/*.md
 Thumbs.db
 .vscode/
 .idea/
+
+# API cache
+data/cache/*.json
