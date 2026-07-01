@@ -7,6 +7,7 @@ from asteroid_prospecting.data_sources.asterank import (
     search_asterank_by_name,
 )
 
+from asteroid_prospecting.normalizer import get_missing_fields, normalize_asterank_record
 
 KEY_FIELDS = {
     "full_name": "full name",
@@ -29,6 +30,28 @@ KEY_FIELDS = {
     "profit": "estimated profit reference",
     "score": "Asterank score reference",
 }
+
+NORMALIZED_FIELDS_TO_CHECK = [
+    "object_fullname",
+    "semi_major_axis_au",
+    "eccentricity",
+    "inclination_deg",
+    "earth_moid_au",
+    "absolute_magnitude_h",
+    "estimated_diameter_km",
+    "albedo",
+    "selected_spectral_type",
+    "delta_v_reference",
+    "economic_value_reference",
+    "economic_profit_reference",
+    "external_asterank_score",
+    "orbit_class",
+    "neo",
+    "pha",
+    "condition_code",
+    "data_arc_span_days",
+    "observations_used_total",
+]
 
 
 def is_missing(value: Any) -> bool:
@@ -80,6 +103,23 @@ def print_result(result: dict[str, Any], index: int) -> None:
         "- Estimated resource value/profit fields are retained as economic "
         "reference indicators, but they are not confirmed mineable value."
     )
+
+    normalized = normalize_asterank_record(result)
+    missing_normalized_fields = get_missing_fields(
+        normalized,
+        NORMALIZED_FIELDS_TO_CHECK,
+    )
+
+    print("\nNormalized MVP fields:")
+    for field in NORMALIZED_FIELDS_TO_CHECK:
+        print(f"- {field}: {normalized.get(field)}")
+
+    print("\nMissing normalized MVP fields:")
+    if missing_normalized_fields:
+        for field in missing_normalized_fields:
+            print(f"- {field}")
+    else:
+        print("- None")
 
 
 def main() -> None:
