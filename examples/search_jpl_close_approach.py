@@ -5,8 +5,8 @@ from asteroid_prospecting.data_sources.jpl_cad import (
     DEFAULT_DATE_MIN,
     JPLCADError,
     fetch_jpl_close_approaches,
-    select_closest_earth_approach,
-    summarize_close_approach,
+    select_upcoming_earth_approaches,
+    summarize_close_approaches,
 )
 
 
@@ -33,22 +33,25 @@ def main() -> None:
         print("No Earth close approaches found in this date window.")
         return
 
-    closest = select_closest_earth_approach(records)
-    summary = summarize_close_approach(closest)
+    upcoming_approaches = select_upcoming_earth_approaches(records, count=5)
+    approach_summaries = summarize_close_approaches(upcoming_approaches)
 
     print(f"\nFound {len(records)} Earth close-approach event(s).")
 
-    print("\nClosest nominal Earth approach:")
-    print(f"- body: {summary['selected_close_approach_body']}")
-    print(f"- date: {summary['selected_close_approach_date']}")
-    print(f"- distance AU: {summary['selected_close_approach_distance_au']}")
-    print(
-        "- relative velocity km/s: "
-        f"{summary['selected_close_approach_relative_velocity_km_s']}"
-    )
+    print("\nNext Earth close approaches:")
+    for index, summary in enumerate(approach_summaries, start=1):
+        print(f"\nApproach {index}:")
+        print(f"- body: {summary['selected_close_approach_body']}")
+        print(f"- date: {summary['selected_close_approach_date']}")
+        print(f"- distance AU: {summary['selected_close_approach_distance_au']}")
+        print(
+            "- relative velocity km/s: "
+            f"{summary['selected_close_approach_relative_velocity_km_s']}"
+        )
 
-    print("\nRaw selected JPL CAD record:")
-    print(closest)
+    print("\nRaw selected JPL CAD records:")
+    for record in upcoming_approaches:
+        print(record)
 
 
 if __name__ == "__main__":

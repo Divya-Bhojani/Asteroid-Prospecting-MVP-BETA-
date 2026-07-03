@@ -41,7 +41,7 @@ def _make_cache_name(
 
     safe_body = body.strip().replace(" ", "_")
 
-    return f"jpl_cad_{safe_designation}_{body}_{date_min}_to_{date_max}"
+    return f"jpl_cad_{safe_designation}_{safe_body}_{date_min}_to_{date_max}"
 
 
 def _records_from_jpl_response(response_json: dict[str, Any]) -> list[dict[str, Any]]:
@@ -90,8 +90,8 @@ def fetch_jpl_close_approaches(
     designation: str,
     date_min: str = DEFAULT_DATE_MIN,
     date_max: str = DEFAULT_DATE_MAX,
-    body: str = "Earth",
-    limit: int = 50,
+    dist_max_au: float = 1.0,
+    limit: int = 20,
 ) -> list[dict[str, Any]]:
     """
     Fetch close-approach events for one asteroid from the JPL CAD API.
@@ -124,10 +124,10 @@ def fetch_jpl_close_approaches(
         raise ValueError("limit must be greater than 0")
 
     cache_name = _make_cache_name(
-        designation=cleaned_designation,
-        date_min=date_min,
-        date_max=date_max,
-        body=body,
+        cleaned_designation,
+        date_min,
+        date_max,
+        f"dist_{dist_max_au}",
     )
 
     cached_data = load_cache(cache_name)
@@ -142,8 +142,8 @@ def fetch_jpl_close_approaches(
         "des": cleaned_designation,
         "date-min": date_min,
         "date-max": date_max,
-        "body": body,
-        "sort": "dist",
+        "dist-max": str(dist_max_au),
+        "sort": "date",
         "limit": limit,
     }
 
@@ -213,6 +213,33 @@ def select_closest_earth_approach(
     return valid_records[0][1]
 
 
+def select_upcoming_earth_approaches(
+    records: list[dict[str, Any]],
+    count: int = 5,
+) -> list[dict[str, Any]]:
+    """
+    Select the next upcoming Earth close approaches from JPL CAD records.
+
+    JPL CAD records include a Julian date field called 'jd'.
+    Sorting by 'jd' gives chronological order.
+    """
+
+    valid_records = []
+
+    for record in records:
+        try:
+            julian_date = float(record["jd"])
+        except (KeyError, TypeError, ValueError):
+            continue
+
+        valid_records.append((julian_date, record))
+
+    valid_records.sort(key=lambda item: item[0])
+
+    return [record for _, record in valid_records[:count]]
+
+
+
 def summarize_close_approach(record: dict[str, Any] | None) -> dict[str, Any]:
     """
     Convert one JPL CAD close-approach record into the field names
@@ -235,3 +262,24 @@ def summarize_close_approach(record: dict[str, Any] | None) -> dict[str, Any]:
         "selected_close_approach_distance_au": record.get("dist"),
         "selected_close_approach_relative_velocity_km_s": record.get("v_rel"),
     }
+
+def summarize_close_approaches(
+    records: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """
+    Convert multiple JPL CAD close-approach records into a cleaner summary format.
+    """
+
+    summaries = []
+
+    for record in records:
+        summaries.append(
+            {
+                "selected_close_approach_body": record.get("body") or "Earth",
+                "selected_close_approach_date": record.get("cd"),
+                "selected_close_approach_distance_au": record.get("dist"),
+                "selected_close_approach_relative_velocity_km_s": record.get("v_rel"),
+            }
+        )
+
+    return summaries
