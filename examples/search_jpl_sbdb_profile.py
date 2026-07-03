@@ -6,6 +6,8 @@ from asteroid_prospecting.data_sources.jpl_sbdb import (
     summarize_jpl_sbdb_profile,
 )
 
+from asteroid_prospecting.normalizer import get_missing_fields, normalize_jpl_sbdb_summary
+
 
 SUMMARY_FIELDS_TO_PRINT = [
     "spkid",
@@ -33,6 +35,37 @@ SUMMARY_FIELDS_TO_PRINT = [
     "source",
 ]
 
+NORMALIZED_FIELDS_TO_PRINT = [
+    "spkid",
+    "object_fullname",
+    "primary_designation",
+    "name",
+    "neo",
+    "pha",
+    "orbit_class",
+    "orbit_id",
+    "condition_code",
+    "data_arc_span_days",
+    "observations_used_total",
+    "orbit_solution_date",
+    "semi_major_axis_au",
+    "eccentricity",
+    "inclination_deg",
+    "perihelion_au",
+    "aphelion_au",
+    "orbital_period_days",
+    "absolute_magnitude_h",
+    "estimated_diameter_km",
+    "albedo",
+    "rotation_period_hours",
+    "selected_spectral_type",
+    "taxonomy_system",
+    "delta_v_reference",
+    "economic_value_reference",
+    "economic_profit_reference",
+    "external_asterank_score",
+    "source",
+]
 
 def print_summary(summary: dict[str, object]) -> None:
     """
@@ -40,11 +73,36 @@ def print_summary(summary: dict[str, object]) -> None:
     """
 
     print("\n" + "=" * 70)
-    print("JPL SBDB Profile Summary")
+    print("Extracted JPL SBDB Fields")
     print("=" * 70)
 
     for field in SUMMARY_FIELDS_TO_PRINT:
         print(f"- {field}: {summary.get(field)}")
+
+
+def print_normalized_profile(normalized_profile: dict[str, object]) -> None:
+    """
+    Print the normalized JPL SBDB profile using internal MVP field names.
+    """
+
+    print("\n" + "=" * 70)
+    print("Normalized JPL SBDB Profile")
+    print("=" * 70)
+
+    for field in NORMALIZED_FIELDS_TO_PRINT:
+        print(f"- {field}: {normalized_profile.get(field)}")
+
+    missing_fields = get_missing_fields(
+        normalized_profile,
+        NORMALIZED_FIELDS_TO_PRINT,
+    )
+
+    print("\nMissing normalized fields:")
+    if missing_fields:
+        for field in missing_fields:
+            print(f"- {field}")
+    else:
+        print("- None")
 
 
 def print_raw_top_level_keys(raw_profile: dict[str, object]) -> None:
@@ -76,8 +134,10 @@ def main() -> None:
         return
 
     summary = summarize_jpl_sbdb_profile(raw_profile)
+    normalized_profile = normalize_jpl_sbdb_summary(summary)
 
     print_summary(summary)
+    print_normalized_profile(normalized_profile)
     print_raw_top_level_keys(raw_profile)
 
 

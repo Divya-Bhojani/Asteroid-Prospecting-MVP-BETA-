@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 
@@ -53,6 +54,47 @@ def _clean_text(value: Any) -> str | None:
         return None
 
     return text
+
+
+def _derive_name_from_fullname(
+    fullname: Any,
+    primary_designation: Any,
+) -> str | None:
+    """
+    Try to derive a common asteroid name from an SBDB full name.
+
+    Example:
+        "101955 Bennu (1999 RQ36)" -> "Bennu"
+
+    If the object appears to only have a designation, return None.
+    """
+
+    clean_fullname = _clean_text(fullname)
+    clean_designation = _clean_text(primary_designation)
+
+    if clean_fullname is None:
+        return None
+
+    # Remove parenthetical provisional designation.
+    without_parentheses = re.sub(r"\s*\(.*?\)\s*", "", clean_fullname).strip()
+
+    # Remove leading primary designation if present.
+    if clean_designation and without_parentheses.startswith(clean_designation):
+        possible_name = without_parentheses[len(clean_designation):].strip()
+    else:
+        possible_name = without_parentheses
+
+    if not possible_name:
+        return None
+
+    # If what remains still looks like only a designation, do not treat it as a name.
+    if re.fullmatch(r"\d{4}\s+[A-Z]{1,2}\d*", possible_name):
+        return None
+
+    if clean_designation and possible_name == clean_designation:
+        return None
+
+    return possible_name
 
 
 def normalize_asterank_record(raw_record: dict[str, Any]) -> dict[str, Any]:
@@ -160,6 +202,74 @@ def combine_normalized_records(
 
     return combined
 
+
+def normalize_jpl_sbdb_summary(sbdb_summary: dict[str, Any]) -> dict[str, Any]:
+    """
+    Convert a summarized JPL SBDB profile into our internal MVP schema.
+
+    JPL SBDB is now treated as the primary asteroid profile source.
+    Asterank remains useful as an optional enrichment/reference source.
+    """
+
+    derived_name = _clean_text(sbdb_summary.get("name")) or _derive_name_from_fullname(
+        sbdb_summary.get("object_fullname"),
+        sbdb_summary.get("primary_designation"),
+    )
+
+    return {
+        # Identity fields
+        "spkid": _clean_text(sbdb_summary.get("spkid")),
+        "object_fullname": _clean_text(sbdb_summary.get("object_fullname")),
+        "primary_designation": _clean_text(sbdb_summary.get("primary_designation")),
+        "name": derived_name,
+
+        # Classification fields
+        "neo": _clean_text(sbdb_summary.get("neo")),
+        "pha": _clean_text(sbdb_summary.get("pha")),
+        "orbit_class": _clean_text(sbdb_summary.get("orbit_class")),
+
+        # Orbit metadata / data quality fields
+        "orbit_id": _clean_text(sbdb_summary.get("orbit_id")),
+        "condition_code": _to_float(sbdb_summary.get("condition_code")),
+        "data_arc_span_days": _to_float(sbdb_summary.get("data_arc_span_days")),
+        "observations_used_total": _to_int(
+            sbdb_summary.get("observations_used_total")
+        ),
+        "orbit_solution_date": _clean_text(sbdb_summary.get("orbit_solution_date")),
+
+        # Orbital fields
+        "semi_major_axis_au": _to_float(sbdb_summary.get("semi_major_axis_au")),
+        "eccentricity": _to_float(sbdb_summary.get("eccentricity")),
+        "inclination_deg": _to_float(sbdb_summary.get("inclination_deg")),
+        "perihelion_au": _to_float(sbdb_summary.get("perihelion_au")),
+        "aphelion_au": _to_float(sbdb_summary.get("aphelion_au")),
+        "orbital_period_days": _to_float(sbdb_summary.get("orbital_period_days")),
+
+        # Physical fields
+        "absolute_magnitude_h": _to_float(sbdb_summary.get("absolute_magnitude_h")),
+        "estimated_diameter_km": _to_float(
+            sbdb_summary.get("estimated_diameter_km")
+        ),
+        "albedo": _to_float(sbdb_summary.get("albedo")),
+        "rotation_period_hours": _to_float(
+            sbdb_summary.get("rotation_period_hours")
+        ),
+
+        # Resource/taxonomy fields
+        # SBDB may not always provide spectral taxonomy directly in the summary yet.
+        "selected_spectral_type": None,
+        "taxonomy_system": None,
+
+        # Asterank enrichment fields are not filled by SBDB.
+        # They can be added later by optional Asterank enrichment.
+        "delta_v_reference": None,
+        "economic_value_reference": None,
+        "economic_profit_reference": None,
+        "external_asterank_score": None,
+
+        # Source tracking
+        "source": "JPL SBDB API",
+    }
 
 def get_missing_fields(record: dict[str, Any], fields: list[str]) -> list[str]:
     """
