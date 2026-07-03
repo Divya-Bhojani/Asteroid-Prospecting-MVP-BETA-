@@ -10,8 +10,8 @@ from asteroid_prospecting.data_sources.asterank import (
 from asteroid_prospecting.data_sources.jpl_cad import (
     JPLCADError,
     fetch_jpl_close_approaches,
-    select_closest_earth_approach,
-    summarize_close_approach,
+    select_upcoming_earth_approaches,
+    summarize_close_approaches,
 )
 from asteroid_prospecting.normalizer import (
     combine_normalized_records,
@@ -19,6 +19,9 @@ from asteroid_prospecting.normalizer import (
     normalize_asterank_record,
     normalize_jpl_cad_summary,
 )
+
+
+UPCOMING_APPROACH_COUNT = 3
 
 
 PROFILE_FIELDS_TO_PRINT = [
@@ -101,6 +104,24 @@ def choose_best_jpl_identifier(normalized_asterank: dict[str, Any]) -> str | Non
     return None
 
 
+def print_upcoming_approaches(approach_summaries: list[dict[str, Any]]) -> None:
+    """
+    Print upcoming Earth close approaches in a readable format.
+    """
+
+    print(f"\nNext {len(approach_summaries)} Earth close approach(es):")
+
+    for index, summary in enumerate(approach_summaries, start=1):
+        print(f"\nApproach {index}:")
+        print(f"- body: {summary['selected_close_approach_body']}")
+        print(f"- date: {summary['selected_close_approach_date']}")
+        print(f"- distance AU: {summary['selected_close_approach_distance_au']}")
+        print(
+            "- relative velocity km/s: "
+            f"{summary['selected_close_approach_relative_velocity_km_s']}"
+        )
+
+
 def print_combined_profile(profile: dict[str, Any]) -> None:
     """
     Print the combined normalized asteroid profile.
@@ -170,7 +191,7 @@ def main() -> None:
         return
 
     print(f"\nUsing JPL CAD identifier: {jpl_identifier}")
-    print("Searching JPL CAD for Earth close approaches...")
+    print("Searching JPL CAD for upcoming Earth close approaches...")
 
     try:
         cad_records = fetch_jpl_close_approaches(jpl_identifier)
@@ -187,16 +208,25 @@ def main() -> None:
         print_combined_profile(combined_profile)
         return
 
-    closest_approach = select_closest_earth_approach(cad_records)
-    cad_summary = summarize_close_approach(closest_approach)
-    normalized_cad = normalize_jpl_cad_summary(cad_summary)
+    upcoming_approaches = select_upcoming_earth_approaches(
+        cad_records,
+        count=UPCOMING_APPROACH_COUNT,
+    )
+    approach_summaries = summarize_close_approaches(upcoming_approaches)
+
+    print(f"\nFound {len(cad_records)} JPL CAD close-approach event(s).")
+    print_upcoming_approaches(approach_summaries)
+
+    # For the combined normalized profile, use the first upcoming approach
+    # as the selected close-approach opportunity.
+    selected_approach_summary = approach_summaries[0] if approach_summaries else None
+    normalized_cad = normalize_jpl_cad_summary(selected_approach_summary)
 
     combined_profile = combine_normalized_records(
         asteroid_record=normalized_asterank,
         close_approach_record=normalized_cad,
     )
 
-    print(f"\nFound {len(cad_records)} JPL CAD close-approach event(s).")
     print_combined_profile(combined_profile)
 
 
