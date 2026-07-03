@@ -1,172 +1,273 @@
 # Company Thesis
 
+Asteroid Prospecting MVP is part of a larger long-term vision: building a space-resource intelligence platform for identifying, understanding, and prioritizing near-Earth asteroid targets.
+
+The core thesis is simple:
+
+**Before asteroid mining, asteroid prospecting, or asteroid-resource infrastructure can become practical, the space industry needs better intelligence on which asteroids matter, why they matter, how accessible they are, and how reliable the available data is.**
+
+This project is the first step toward that intelligence layer.
+
+---
+
 ## Core Thesis
 
-Asteroid prospecting should begin as a data intelligence problem.
+Near-Earth asteroids are scientifically, strategically, and commercially important, but the data needed to evaluate them is scattered across public databases, APIs, mission archives, and scientific sources.
 
-Before asteroid mining, resource extraction, or large-scale space infrastructure can become realistic, there needs to be a serious way to identify, compare, and prioritize asteroid targets.
+The opportunity is to build software that turns scattered asteroid data into structured, source-aware, uncertainty-aware asteroid intelligence.
 
-The first valuable layer is not mining hardware. It is target intelligence.
+The goal is not to claim that asteroid mining is immediately practical.
 
-The central question is:
+The goal is to build the decision-support layer that helps answer:
 
-> Which near-Earth asteroids are worth studying further, and why?
+- Which asteroids are worth studying?
+- Which asteroids are accessible enough to matter?
+- Which asteroids have useful physical or composition indicators?
+- Which asteroids have important data missing?
+- Which asteroids are strong candidates for further research?
+- Which asteroids may be useful for future prospecting or mission-planning studies?
+- How confident should we be in the available data?
 
-This project builds the first version of that intelligence layer.
+---
 
-## Product Vision
+## What We Are Building
 
-Asteroid Prospecting MVP is a software tool for ranking near-Earth asteroid targets using public data.
+We are building an asteroid intelligence tool that combines public data sources into usable asteroid profiles.
 
-The product analyzes asteroid targets across several dimensions:
+The software is designed to:
 
-* Orbital accessibility
-* Close-approach opportunity
-* Possible resource interest
-* Scientific value
-* Relative mission difficulty
-* Data confidence
-* Overall prospecting priority
+- search asteroids by name or designation
+- fetch primary asteroid profile data
+- fetch close approach data
+- optionally include external reference indicators
+- normalize scattered data into a consistent structure
+- detect missing or weak fields
+- estimate confidence
+- assign target readiness levels
+- generate readable asteroid intelligence reports
+- support future scoring, ranking, and mission-feasibility workflows
 
-The goal is to create clear, explainable asteroid rankings that help users understand which targets may deserve deeper study.
+The first product is not a mining tool.
+
+The first product is a **target intelligence tool**.
+
+---
 
 ## Why This Matters
 
-There are thousands of known near-Earth objects. Not all of them are equally useful for observation, mission study, planetary defense, science, or future resource analysis.
+Asteroid-resource missions require multiple decisions before any spacecraft is launched.
 
-A useful prospecting system should help filter this large target space.
+A team must understand:
 
-Instead of asking:
+- what the asteroid is
+- where it is
+- how it moves
+- how close it comes to Earth
+- whether it has useful physical data
+- whether its orbit is accessible
+- whether its composition is known or inferred
+- whether it is scientifically interesting
+- whether the data is reliable enough for deeper study
 
-> Which asteroid is the most valuable?
+Today, that information exists, but it is not always easy to access, compare, interpret, or act on.
 
-A better early question is:
+This project aims to make that process easier.
 
-> Which asteroid has the strongest combination of accessibility, opportunity, scientific interest, possible resource relevance, and data confidence?
+---
 
-That is the question this MVP is built to explore.
+## Product Positioning
 
-## Product Output
+The product should be understood as:
 
-The software should eventually produce:
+**A source-aware asteroid prospecting and intelligence platform for research, target assessment, and future space-resource mission planning.**
 
-1. Ranked asteroid target tables
-2. Category scores for each asteroid
-3. Short explanations for why each target ranks where it does
-4. Data confidence indicators
-5. Uncertainty notes
-6. Simple asteroid profile reports
-7. Exportable CSV results
-8. Documentation explaining how scores are calculated
+It sits between raw public databases and high-fidelity mission design tools.
 
-The output should be understandable to both technical and non-technical users.
+Raw databases provide values.
 
-A good profile should explain:
+Mission tools simulate trajectories.
 
-* Why the asteroid is interesting
-* Which data supports the ranking
-* Which data is missing
-* Whether the target is more interesting scientifically, observationally, or for possible resource study
-* Whether further mission-feasibility work may be justified
+This project helps interpret asteroid data and organize it into decision-ready profiles.
 
-## First MVP Strategy
+---
 
-The first MVP will stay intentionally simple.
+## Source-Aware Intelligence
 
-It will use a manually created CSV dataset and a transparent scoring model. This avoids getting stuck too early in complex APIs, dashboards, or high-fidelity astrodynamics.
+The project treats public data sources as foundations.
 
-The early build order is:
+Different sources may provide different parts of an asteroid profile:
 
-1. Create a clean asteroid dataset
-2. Load the dataset into Python
-3. Validate required fields
-4. Score each asteroid
-5. Rank the asteroid targets
-6. Export ranked results
-7. Generate simple profile reports
-8. Add tests
-9. Improve the model step by step
+- JPL SBDB for primary identity, orbital, and physical data
+- JPL CAD for upcoming Earth close approaches
+- optional external references for delta-v and economic indicators
+- future sources for spectral data, mission history, scientific publications, and physical characterization
 
-This approach builds the product from the core engine outward.
+The tool should not silently merge data without context.
 
-## Target Users
+It should preserve source awareness and clearly label where important values come from.
 
-Possible future users include:
+---
 
-* Space science students
-* Asteroid researchers
-* Mission concept teams
-* Space-resource analysts
-* Planetary defense learners
-* Space startup teams
-* Investors studying space-resource opportunities
-* Educators building asteroid science projects
+## Product Edge
 
-The first version is primarily a technical and scientific MVP. It is meant to prove that the ranking pipeline can work before becoming a polished product.
+The long-term product edge is not just displaying asteroid data.
 
-## Product Philosophy
+The edge is interpretation.
 
-The product should be:
+The project focuses on:
 
-* Explainable
-* Scientifically cautious
-* Data-driven
-* Modular
-* Easy to test
-* Easy to improve
-* Honest about uncertainty
-* Clear about assumptions
+1. **Confidence Scoring**  
+   How reliable and complete is the available asteroid information?
 
-Every asteroid ranking should be explainable. If a target scores highly, the software should say why. If the data is weak, the software should show that too.
+2. **Missing-Data Detection**  
+   What important data is missing, weak, or uncertain?
 
-## What Makes the Product Useful
+3. **Target Readiness Level**  
+   How mature is the asteroid as a research, prospecting, or mission-planning target?
 
-The value of the MVP is not that it gives a final answer. The value is that it organizes asteroid target information into a structured decision framework.
+4. **Report Generation**  
+   Can the tool turn raw asteroid data into a readable intelligence profile?
 
-A user should be able to look at the output and quickly understand:
+5. **Recommended Next Step**  
+   What should a researcher, student team, startup, or analyst do next?
 
-* Which asteroids are strong candidates for further study
-* Which targets are accessible but poorly characterized
-* Which targets are scientifically valuable
-* Which targets have possible resource interest
-* Which targets need more data before conclusions can be drawn
-* Which targets may be worth future mission-feasibility analysis
+---
 
-## Resource Intelligence Philosophy
+## Target Audience
 
-Resource potential is treated as an indicator, not a conclusion.
+The early target audience includes:
 
-The MVP may use data such as spectral type, albedo, estimated diameter, and physical classification to assign possible resource interest. But those indicators are not direct proof of usable resources.
+- physics and astronomy students
+- asteroid researchers
+- space-resource researchers
+- astrodynamics learners
+- university mission-design teams
+- CubeSat and small-satellite teams
+- space-tech founders
+- early mission-concept teams
+- investors studying space-resource claims
+- science communicators
+- anyone interested in near-Earth asteroid intelligence
 
-The correct product behavior is:
+The first users are likely to be technical, academic, or research-oriented.
 
-* Show why a target may be interesting
-* Show what evidence supports the interest
-* Show what data is missing
-* Avoid unsupported certainty
-* Keep confidence visible
+Over time, the audience can expand toward mission planners, space startups, institutions, and commercial users.
 
-This makes the product more credible and more useful.
+---
 
-## Long-Term Direction
+## Near-Term Product
 
-The long-term opportunity is to build a space-resource intelligence platform.
+The near-term product is a Python-based MVP that can generate combined asteroid profiles.
+
+The first useful workflow is:
+
+1. user searches an asteroid by name or designation
+2. software fetches profile data from JPL SBDB
+3. software fetches close approach data from JPL CAD
+4. software optionally adds reference indicators
+5. software normalizes the data
+6. software identifies missing fields
+7. software prepares the profile for scoring and reporting
+
+The near-term goal is to produce useful asteroid profiles, not to produce final mission decisions.
+
+---
+
+## Long-Term Product
+
+The long-term product can evolve into a full asteroid intelligence platform.
 
 Possible future capabilities include:
 
-* Automated public asteroid data ingestion
-* Near-Earth asteroid ranking
-* Observation opportunity tracking
-* Data confidence scoring
-* Spectral and physical classification analysis
-* Mission feasibility pre-screening
-* Delta-v and trajectory approximation
-* Automated target reports
-* Dashboard and API access
-* Research-grade asteroid intelligence briefs
+- asteroid search
+- asteroid comparison
+- target ranking
+- confidence-based filtering
+- close approach opportunity analysis
+- resource-interest scoring
+- scientific-value scoring
+- mission-readiness scoring
+- markdown/PDF report generation
+- dashboard interface
+- API access
+- future mission-feasibility estimates
+- integration with astrodynamics tools
+- investor/research due-diligence reports
 
-The long-term company direction is not simply “asteroid mining.” It is asteroid decision intelligence.
+The long-term direction is to become the intelligence layer for asteroid prospecting and future space-resource utilization.
+
+---
+
+## What We Are Not Claiming
+
+This project does not claim:
+
+- that asteroid mining is currently easy
+- that any asteroid is confirmed mineable
+- that economic reference values are validated profit
+- that public data alone proves commercial feasibility
+- that the tool replaces expert mission analysis
+- that the tool performs high-fidelity trajectory optimization
+
+The project is intentionally cautious.
+
+Its goal is to support better research and decision-making, not to make exaggerated claims.
+
+---
+
+## Business Thesis
+
+The future space-resource industry will need tools before it needs mines.
+
+Before extraction, there must be:
+
+- discovery
+- characterization
+- filtering
+- ranking
+- confidence assessment
+- mission screening
+- scientific justification
+- investment analysis
+- prospecting strategy
+
+This project starts with the software layer needed for those early decisions.
+
+The business opportunity is to turn scattered asteroid data into trusted asteroid intelligence products.
+
+Possible future products include:
+
+- asteroid target reports
+- ranked target databases
+- research support tools
+- mission target screening
+- API access
+- dashboard subscriptions
+- custom intelligence reports
+- investor due-diligence reports
+- university or startup mission-planning support
+
+---
+
+## Guiding Principle
+
+The guiding principle of this project is:
+
+**Do not overclaim. Build useful intelligence first.**
+
+The project should remain:
+
+- scientifically honest
+- technically grounded
+- source-aware
+- transparent about uncertainty
+- useful to real users
+- expandable over time
+
+Asteroid mining may be a long-term vision, but the first real product is asteroid intelligence.
+
+---
 
 ## One-Sentence Thesis
 
-Asteroid Prospecting MVP is a space-resource intelligence software project that ranks near-Earth asteroid targets by accessibility, opportunity, possible resource interest, scientific value, and confidence, helping identify which targets deserve further study.
+**Asteroid Prospecting MVP turns scattered public asteroid data into source-aware, uncertainty-aware target intelligence for asteroid research, prospecting, and future space-resource mission planning.**

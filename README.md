@@ -1,153 +1,316 @@
 # Asteroid Prospecting MVP
 
-A Python-based asteroid prospecting tool for ranking near-Earth asteroid targets using public orbital, physical, and observational data.
+Asteroid Prospecting MVP is an early-stage Python software project for building source-aware asteroid intelligence profiles.
 
-The project is designed as an early software MVP for space-resource intelligence. It helps identify which near-Earth asteroids may be worth further study based on accessibility, close-approach opportunity, possible resource interest, scientific value, and data confidence.
+The goal is to make near-Earth asteroid data easier to search, combine, interpret, and use for asteroid prospecting, research, and future mission-planning studies.
 
-## Core Idea
+This project does **not** claim that an asteroid is mineable or commercially valuable today. Instead, it focuses on organizing public asteroid data into useful, transparent, and uncertainty-aware profiles.
 
-Asteroid prospecting begins with target intelligence.
+---
 
-Before any mission design, spacecraft development, or resource utilization work can happen, we need a structured way to compare asteroid targets.
+## What This Project Does
 
-This project builds a transparent ranking system that answers:
+The software allows a user to search for an asteroid by name or designation and generate a structured asteroid profile using public data sources.
 
-* Which near-Earth asteroids are interesting targets?
-* Which ones appear more accessible based on simplified orbital indicators?
-* Which have useful close-approach opportunities?
-* Which have possible resource interest based on physical or spectral data?
-* Which have scientific value?
-* Which rankings are supported by stronger or weaker data?
-* Which targets should be considered for deeper mission-feasibility analysis later?
+The profile can include:
 
-## MVP Goal
+- asteroid identity and designation
+- JPL SPK ID
+- orbit class
+- orbital elements
+- absolute magnitude
+- Earth MOID
+- physical parameters when available
+- upcoming Earth close approaches
+- selected closest upcoming approach
+- optional delta-v and economic reference indicators
+- missing-data summary
+- future confidence and readiness scoring
+- human-readable interpretation and reports
 
-The first version of this project will:
+The long-term goal is to help users understand:
 
-1. Load asteroid target data from a CSV file
-2. Validate and clean important asteroid fields
-3. Compute category scores for each asteroid
-4. Rank asteroid targets by total prospecting score
-5. Export a ranked asteroid table
-6. Generate simple markdown profile reports
-7. Document scoring assumptions and limitations
-8. Include basic tests for scoring and ranking logic
+- whether an asteroid is scientifically interesting
+- whether it may be useful for future prospecting studies
+- how accessible it may be from an orbital perspective
+- what important data is missing
+- how reliable the available information appears to be
+- what the next research or mission-planning step should be
 
-The first MVP focuses on building the ranking engine. More advanced features such as API integration, dashboards, and astrodynamics modules can be added after the core pipeline works.
+---
 
-## What the Software Ranks
+## Why This Project Is Needed
 
-Each asteroid is scored across several categories:
+Asteroid data is publicly available, but it is scattered across different databases, APIs, formats, and scientific sources.
 
-* **Accessibility Score**
-  Uses simplified orbital indicators such as Earth MOID, inclination, eccentricity, and semi-major axis.
+A user interested in an asteroid may need to check multiple places for:
 
-* **Close Approach Opportunity Score**
-  Uses close-approach distance and date to identify useful observation or study windows.
+- identity and designation
+- orbital parameters
+- close approach information
+- physical properties
+- observational quality
+- possible composition indicators
+- mission-relevant notes
 
-* **Resource Potential Score**
-  Uses cautious indicators such as spectral type, albedo, and estimated diameter to estimate possible resource interest.
+This project aims to bring that information into one structured workflow and turn raw data into usable asteroid intelligence.
 
-* **Scientific Value Score**
-  Scores targets that may be valuable for asteroid science, planetary defense, solar system history, or future observation.
+The value of the project is not only displaying asteroid data, but helping interpret what the data means.
 
-* **Mission Difficulty Score**
-  Provides a simplified estimate of relative mission challenge based on orbital properties.
+---
 
-* **Confidence Score**
-  Measures how complete and trustworthy the available data is for each target.
+## Source Hierarchy
 
-* **Total Score**
-  Combines selected category scores into one overall prospecting priority score.
+The project uses a source-aware data structure.
 
-## Scientific Approach
+### 1. JPL SBDB API — Primary Profile Source
 
-This project uses cautious, explainable scoring.
+JPL Small-Body Database is used as the primary source for asteroid profile data.
 
-The software does not treat asteroid ranking as a single “best asteroid” problem. Instead, it separates different reasons a target may be interesting:
+It is used for:
 
-```text
-accessibility ≠ resource potential ≠ scientific value ≠ confidence
-```
+- asteroid identity
+- name and designation
+- SPK ID
+- orbit class
+- orbital elements
+- absolute magnitude H
+- physical parameters when available
+- orbit/data-quality fields when available
 
-This separation is important because an asteroid can be easy to access but have weak resource interest, or scientifically valuable but difficult to reach, or promising but poorly characterized.
+### 2. JPL CAD API — Close Approach Source
 
-The scoring model is intentionally simple in the first version. Every formula should be readable, documented, and improvable.
+JPL Close Approach Data is used for Earth close approach information.
 
-## Data Fields
+Current behavior:
 
-The first dataset will be a manually created CSV file with fields such as:
+- fetches the next 5 upcoming Earth close approaches
+- displays the next 3 in the combined profile
+- selects the best/featured close approach based on closest distance, not earliest date
 
-* Asteroid name
-* Designation
-* Semi-major axis
-* Eccentricity
-* Inclination
-* Earth MOID
-* Absolute magnitude H
-* Estimated diameter
-* Albedo
-* Spectral type
-* Close approach distance
-* Close approach date
-* Data source
-* Notes
+### 3. Optional External Reference Data
 
-The initial CSV is used to build and test the software pipeline. Later versions may connect to public data sources such as NASA/JPL SBDB, JPL Close Approach Data, NASA NeoWs, and the Minor Planet Center.
+Optional enrichment fields may be included when available:
 
-## Project Structure
+- delta-v reference
+- economic value reference
+- economic profit reference
+- external asteroid score reference
 
-```text
-asteroid-prospecting-mvp/
-├── README.md
-├── requirements.txt
-├── pyproject.toml
-├── .gitignore
-├── LICENSE
-├── data/
-│   ├── raw/
-│   └── processed/
-├── docs/
-│   ├── company_thesis.md
-│   ├── scoring_model.md
-│   ├── data_sources.md
-│   ├── assumptions.md
-│   └── limitations.md
-├── examples/
-│   └── rank_sample_targets.py
-├── reports/
-│   └── sample_profiles/
-├── src/
-│   └── asteroid_prospecting/
-│       ├── __init__.py
-│       ├── data_loader.py
-│       ├── models.py
-│       ├── scoring.py
-│       ├── ranking.py
-│       ├── confidence.py
-│       ├── profiles.py
-│       └── utils.py
-└── tests/
-    ├── test_scoring.py
-    ├── test_confidence.py
-    └── test_ranking.py
-```
+These are displayed only as reference indicators. They are not treated as confirmed mineable value, validated profit, or proof of commercial feasibility.
 
+---
 
-## Long-Term Direction
+## Current Features
 
-Future versions may include:
+Current or planned MVP features include:
 
-* Public asteroid database ingestion
-* More detailed orbital accessibility metrics
-* Close-approach filtering
-* Taxonomy-aware resource indicators
-* Radar and observation opportunity flags
-* Uncertainty-weighted scoring
-* Mission window screening
-* Dashboard or API layer
-* Automated target profile reports
+- asteroid profile search by name/designation
+- JPL SBDB profile fetching
+- JPL CAD close approach fetching
+- combined asteroid profile example
+- upcoming close approach display
+- selected closest upcoming approach
+- optional enrichment/reference indicators
+- local caching support
+- missing-field inspection
+- normalized profile structure
+- future scoring and report-generation workflow
 
-## Project Status
+---
 
-Early-stage MVP under active development.
+## Product Edge
+
+The product is designed around source-aware asteroid intelligence.
+
+The main focus areas are:
+
+1. **Confidence Scoring**  
+   Estimate how reliable the available asteroid profile is based on data completeness, orbit quality, and physical-parameter availability.
+
+2. **Missing-Data Detection**  
+   Clearly show which useful fields are missing, incomplete, or weak.
+
+3. **Target Readiness Level**  
+   Classify how mature an asteroid is as a research, prospecting, or mission-planning target.
+
+4. **Report Generation**  
+   Convert asteroid data into readable profiles and future intelligence reports.
+
+5. **Clear Interpretation**  
+   Explain what the data means instead of only displaying raw values.
+
+---
+
+## Intended Users
+
+This project is intended for:
+
+- physics and astronomy students
+- asteroid researchers
+- space-resource researchers
+- astrodynamics learners
+- student satellite or CubeSat teams
+- space-tech builders
+- early mission-concept teams
+- investors or analysts studying space-resource claims
+- anyone interested in near-Earth asteroid target intelligence
+
+---
+
+## What This Project Is Not
+
+This project is not:
+
+- an asteroid mining claim
+- a high-fidelity mission design tool
+- a trajectory optimization engine
+- a replacement for professional astrodynamics software
+- proof that any asteroid is commercially mineable
+- a validated resource valuation system
+
+The project is an early asteroid intelligence and prospecting research tool.
+
+---
+
+## Example Workflow
+
+A user searches for an asteroid:
+
+    python examples/search_jpl_sbdb_profile.py "Bennu"
+
+Or uses the combined profile workflow:
+
+    python examples/combined_asteroid_profile.py "Bennu"
+
+The software then:
+
+1. fetches primary asteroid profile data from JPL SBDB
+2. fetches upcoming close approaches from JPL CAD
+3. optionally adds enrichment/reference indicators
+4. normalizes the available fields
+5. identifies missing or weak data
+6. displays a combined asteroid profile
+7. prepares the data for future scoring and report generation
+
+---
+
+## Example Output Goals
+
+A future profile should answer:
+
+    Asteroid: 101955 Bennu
+
+    Primary source: JPL SBDB
+    Orbit class: Apollo
+    Earth MOID: ...
+    Semi-major axis: ...
+    Eccentricity: ...
+    Inclination: ...
+    Absolute magnitude H: ...
+
+    Upcoming close approaches:
+    1. ...
+    2. ...
+    3. ...
+
+    Selected closest upcoming approach:
+    ...
+
+    Missing or weak data:
+    ...
+
+    Confidence:
+    ...
+
+    Target readiness:
+    ...
+
+    Recommended next step:
+    ...
+
+---
+
+## Planned Roadmap
+
+### Stage 1 — API-Based Profiles
+
+- JPL SBDB profile integration
+- JPL CAD close approach integration
+- optional enrichment/reference fields
+- combined profile output
+
+### Stage 2 — Normalization and Missing Data
+
+- normalized asteroid profile model
+- missing-data detection
+- source-status tracking
+- field-level availability labels
+
+### Stage 3 — Scoring
+
+- accessibility score
+- resource-interest score
+- scientific-value score
+- close-approach opportunity score
+- confidence score
+- target readiness level
+
+### Stage 4 — Reports
+
+- Markdown asteroid profile reports
+- score breakdowns
+- missing-data summaries
+- source notes
+- recommended next steps
+
+### Stage 5 — User-Facing Tooling
+
+- command-line interface
+- comparison mode
+- ranked target lists
+- dashboard or web interface
+- API layer
+
+---
+
+## Installation
+
+    git clone <repo-url>
+    cd asteroid-prospecting-mvp
+    pip install -r requirements.txt
+
+---
+
+## Usage
+
+Example:
+
+    python examples/search_jpl_sbdb_profile.py "Apophis"
+
+Or:
+
+    python examples/combined_asteroid_profile.py "2024 YR4"
+
+---
+
+## Development Notes
+
+The project is intentionally built in stages.
+
+Early development focuses on:
+
+- correctness
+- source clarity
+- clean data structures
+- transparent assumptions
+- simple, explainable scoring
+- readable outputs
+
+The goal is not to make exaggerated asteroid-resource claims, but to build a reliable foundation for future asteroid prospecting intelligence.
+
+---
+
+## License
+
+This project is currently under active development. License details should be defined before public release.
