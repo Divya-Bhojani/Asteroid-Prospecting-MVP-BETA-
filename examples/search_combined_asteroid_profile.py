@@ -19,6 +19,10 @@ from asteroid_prospecting.normalizer import (
     normalize_asterank_record,
     normalize_jpl_cad_summary,
 )
+from asteroid_prospecting.missing_data import (
+    analyze_missing_data,
+    print_missing_data_report,
+)
 
 
 UPCOMING_APPROACH_COUNT = 3
@@ -197,10 +201,23 @@ def main() -> None:
         cad_records = fetch_jpl_close_approaches(jpl_identifier)
 
     except (JPLCADError, ValueError) as error:
-        print(f"JPL CAD search failed: {error}")
-        combined_profile = combine_normalized_records(normalized_asterank)
-        print_combined_profile(combined_profile)
-        return
+        print(f"JPL CAD search failed with identifier '{jpl_identifier}': {error}")
+        cad_records = []
+
+    # Some provisional/un-numbered asteroids work better in JPL CAD with the
+    # original user query than with the identifier extracted from Asterank.
+    if not cad_records and query != jpl_identifier:
+        print(
+            f"No JPL CAD records found with '{jpl_identifier}'. "
+            f"Retrying with original query '{query}'..."
+        )
+
+        try:
+            cad_records = fetch_jpl_close_approaches(query)
+
+        except (JPLCADError, ValueError) as error:
+            print(f"JPL CAD search also failed with original query '{query}': {error}")
+            cad_records = []
 
     if not cad_records:
         print("No JPL CAD Earth close approaches found in the selected date window.")
@@ -229,6 +246,11 @@ def main() -> None:
 
     print_combined_profile(combined_profile)
 
+    missing_data_report = analyze_missing_data(
+        profile=combined_profile,
+        upcoming_approaches=approach_summaries,
+    )
+    print_missing_data_report(missing_data_report)
 
 if __name__ == "__main__":
     main()
