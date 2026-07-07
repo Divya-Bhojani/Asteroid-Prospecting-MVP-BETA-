@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from asteroid_prospecting.confidence import print_confidence_report
 from asteroid_prospecting.missing_data import print_missing_data_report
 from asteroid_prospecting.normalizer import get_missing_fields
 from asteroid_prospecting.profile_builder import (
@@ -163,6 +164,7 @@ def main() -> None:
     print_selected_best_approach(result["selected_best_approach"])
     print_combined_profile(result["combined_profile"])
     print_missing_data_report(result["missing_data_report"])
+    print_confidence_report(result["confidence_report"])
 
 
 if __name__ == "__main__":

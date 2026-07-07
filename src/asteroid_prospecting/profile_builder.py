@@ -19,6 +19,9 @@ from asteroid_prospecting.data_sources.jpl_sbdb import (
     fetch_jpl_sbdb_profile,
     summarize_jpl_sbdb_profile,
 )
+
+from asteroid_prospecting.confidence import compute_profile_confidence_score
+
 from asteroid_prospecting.missing_data import analyze_missing_data
 from asteroid_prospecting.normalizer import (
     combine_normalized_records,
@@ -213,11 +216,17 @@ def build_asteroid_profile(
             upcoming_approaches=[],
         )
 
+        confidence_report = compute_profile_confidence_score(
+            profile=combined_profile,
+            missing_data_report=missing_data_report,
+        )
+
         return {
             "combined_profile": combined_profile,
             "upcoming_approaches": [],
             "selected_best_approach": None,
             "missing_data_report": missing_data_report,
+            "confidence_report": confidence_report,
             "source_status": source_status,
         }
 
@@ -241,6 +250,11 @@ def build_asteroid_profile(
         upcoming_approaches=upcoming_approaches,
     )
 
+    confidence_report = compute_profile_confidence_score(
+        profile=combined_profile,
+        missing_data_report=missing_data_report,
+    )
+
     source_status["jpl_cad"] = (
         f"JPL CAD loaded {len(cad_records)} close-approach event(s)."
     )
@@ -250,5 +264,6 @@ def build_asteroid_profile(
         "upcoming_approaches": upcoming_approaches,
         "selected_best_approach": normalized_cad,
         "missing_data_report": missing_data_report,
+        "confidence_report": confidence_report,
         "source_status": source_status,
     }
