@@ -236,6 +236,7 @@ def summarize_jpl_sbdb_profile(raw_profile: dict[str, Any]) -> dict[str, Any]:
         "data_arc_span_days": orbit.get("data_arc"),
         "observations_used_total": orbit.get("n_obs_used"),
         "orbit_solution_date": orbit.get("soln_date"),
+        "earth_moid_au": orbit.get("moid"),
 
         # Orbital elements
         "semi_major_axis_au": elements.get("a"),

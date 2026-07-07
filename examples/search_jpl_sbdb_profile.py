@@ -33,6 +33,7 @@ SUMMARY_FIELDS_TO_PRINT = [
     "albedo",
     "rotation_period_hours",
     "source",
+    "earth_moid_au"
 ]
 
 NORMALIZED_FIELDS_TO_PRINT = [
@@ -65,6 +66,7 @@ NORMALIZED_FIELDS_TO_PRINT = [
     "economic_profit_reference",
     "external_asterank_score",
     "source",
+    "earth_moid_au"
 ]
 
 def print_summary(summary: dict[str, object]) -> None:

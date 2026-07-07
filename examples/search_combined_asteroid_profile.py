@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from asteroid_prospecting.data_sources.asterank import (
@@ -10,18 +9,26 @@ from asteroid_prospecting.data_sources.asterank import (
 from asteroid_prospecting.data_sources.jpl_cad import (
     JPLCADError,
     fetch_jpl_close_approaches,
+    select_closest_earth_approach,
     select_upcoming_earth_approaches,
+    summarize_close_approach,
     summarize_close_approaches,
+)
+from asteroid_prospecting.data_sources.jpl_sbdb import (
+    JPLSBDBError,
+    fetch_jpl_sbdb_profile,
+    summarize_jpl_sbdb_profile,
+)
+from asteroid_prospecting.missing_data import (
+    analyze_missing_data,
+    print_missing_data_report,
 )
 from asteroid_prospecting.normalizer import (
     combine_normalized_records,
     get_missing_fields,
     normalize_asterank_record,
     normalize_jpl_cad_summary,
-)
-from asteroid_prospecting.missing_data import (
-    analyze_missing_data,
-    print_missing_data_report,
+    normalize_jpl_sbdb_summary,
 )
 
 
@@ -29,19 +36,25 @@ UPCOMING_APPROACH_COUNT = 3
 
 
 PROFILE_FIELDS_TO_PRINT = [
+    "spkid",
     "object_fullname",
     "primary_designation",
     "name",
     "neo",
     "pha",
     "orbit_class",
+    "orbit_id",
     "semi_major_axis_au",
     "eccentricity",
     "inclination_deg",
+    "perihelion_au",
+    "aphelion_au",
+    "orbital_period_days",
     "earth_moid_au",
     "absolute_magnitude_h",
     "estimated_diameter_km",
     "albedo",
+    "rotation_period_hours",
     "selected_spectral_type",
     "taxonomy_system",
     "delta_v_reference",
@@ -51,61 +64,103 @@ PROFILE_FIELDS_TO_PRINT = [
     "condition_code",
     "data_arc_span_days",
     "observations_used_total",
+    "orbit_solution_date",
     "selected_close_approach_body",
     "selected_close_approach_date",
     "selected_close_approach_distance_au",
     "selected_close_approach_relative_velocity_km_s",
+    "source",
+    "enrichment_source",
+    "close_approach_source",
 ]
 
 
-def extract_numbered_designation(full_name: str | None) -> str | None:
-    """
-    Extract the numbered asteroid designation from a full name.
-
-    Example:
-        "101955 Bennu (1999 RQ36)" -> "101955"
-        "99942 Apophis (2004 MN4)" -> "99942"
-
-    JPL CAD often works better with the asteroid number than with the name.
-    """
-
-    if not full_name:
-        return None
-
-    match = re.match(r"^\s*(\d+)", full_name)
-
-    if match:
-        return match.group(1)
-
-    return None
-
-
-def choose_best_jpl_identifier(normalized_asterank: dict[str, Any]) -> str | None:
+def choose_jpl_cad_identifier(
+    normalized_sbdb_profile: dict[str, Any],
+    original_query: str,
+) -> str:
     """
     Choose the best identifier to send to JPL CAD.
 
-    Priority:
-    1. Number at the start of object_fullname
-    2. primary_designation
-    3. name
+    JPL CAD usually works well with numbered designations like "101955"
+    or provisional designations like "1991 VG".
     """
 
-    numbered_designation = extract_numbered_designation(
-        normalized_asterank.get("object_fullname")
-    )
-
-    if numbered_designation:
-        return numbered_designation
-
-    primary_designation = normalized_asterank.get("primary_designation")
+    primary_designation = normalized_sbdb_profile.get("primary_designation")
     if primary_designation:
         return str(primary_designation)
 
-    name = normalized_asterank.get("name")
+    name = normalized_sbdb_profile.get("name")
     if name:
         return str(name)
 
-    return None
+    object_fullname = normalized_sbdb_profile.get("object_fullname")
+    if object_fullname:
+        return str(object_fullname)
+
+    return original_query
+
+
+def enrich_with_asterank_references(
+    profile: dict[str, Any],
+    query: str,
+) -> dict[str, Any]:
+    """
+    Optionally enrich the SBDB-based profile with Asterank reference fields.
+
+    Asterank is not the primary profile source anymore. It is used only for
+    additional reference indicators such as delta-v, value, profit, score,
+    and sometimes spectral type.
+    """
+
+    enriched_profile = profile.copy()
+
+    try:
+        asterank_results = search_asterank_by_name(query, limit=1)
+
+    except (AsterankAPIError, ValueError) as error:
+        print(f"\nAsterank enrichment skipped: {error}")
+        enriched_profile["enrichment_source"] = None
+        return enriched_profile
+
+    if not asterank_results:
+        print("\nAsterank enrichment skipped: no matching Asterank result found.")
+        enriched_profile["enrichment_source"] = None
+        return enriched_profile
+
+    normalized_asterank = normalize_asterank_record(asterank_results[0])
+
+    enrichment_fields = [
+        "delta_v_reference",
+        "economic_value_reference",
+        "economic_profit_reference",
+        "external_asterank_score",
+    ]
+
+    for field in enrichment_fields:
+        enriched_profile[field] = normalized_asterank.get(field)
+
+    # Use Asterank spectral type only if SBDB profile does not already have one.
+    if not enriched_profile.get("selected_spectral_type"):
+        enriched_profile["selected_spectral_type"] = normalized_asterank.get(
+            "selected_spectral_type"
+        )
+        enriched_profile["taxonomy_system"] = normalized_asterank.get(
+            "taxonomy_system"
+        )
+
+    enriched_profile["enrichment_source"] = "Asterank API"
+
+    print("\nAsterank enrichment added:")
+    for field in enrichment_fields:
+        print(f"- {field}: {enriched_profile.get(field)}")
+
+    print(
+        "- Note: Asterank economic fields are reference indicators, "
+        "not confirmed mineable value or validated profit."
+    )
+
+    return enriched_profile
 
 
 def print_upcoming_approaches(approach_summaries: list[dict[str, Any]]) -> None:
@@ -132,7 +187,7 @@ def print_combined_profile(profile: dict[str, Any]) -> None:
     """
 
     print("\n" + "=" * 70)
-    print("Combined Normalized Asteroid Profile")
+    print("Combined Asteroid Intelligence Profile")
     print("=" * 70)
 
     for field in PROFILE_FIELDS_TO_PRINT:
@@ -149,12 +204,18 @@ def print_combined_profile(profile: dict[str, Any]) -> None:
 
     print("\nInterpretation note:")
     print(
-        "- Economic value/profit fields are retained as future resource-intelligence "
-        "reference indicators. They are not confirmed mineable value."
+        "- JPL SBDB is used as the primary asteroid profile source."
     )
     print(
-        "- Delta-v and close-approach fields are reference indicators, not a full "
-        "mission design or trajectory solution."
+        "- JPL CAD is used for Earth close-approach opportunities."
+    )
+    print(
+        "- Asterank is used only as optional enrichment for reference indicators "
+        "such as delta-v, estimated value, estimated profit, and external score."
+    )
+    print(
+        "- Economic value/profit fields are not confirmed mineable value or "
+        "validated mission profit."
     )
 
 
@@ -165,50 +226,47 @@ def main() -> None:
         print("No asteroid name/designation entered.")
         return
 
-    print(f"\nSearching Asterank for: {query}")
+    print(f"\nSearching JPL SBDB for: {query}")
 
     try:
-        asterank_results = search_asterank_by_name(query, limit=1)
+        raw_sbdb_profile = fetch_jpl_sbdb_profile(query)
 
-    except (AsterankAPIError, ValueError) as error:
-        print(f"Asterank search failed: {error}")
+    except (JPLSBDBError, ValueError) as error:
+        print(f"JPL SBDB search failed: {error}")
         return
 
-    if not asterank_results:
-        print("No Asterank result found.")
-        return
+    sbdb_summary = summarize_jpl_sbdb_profile(raw_sbdb_profile)
+    normalized_sbdb = normalize_jpl_sbdb_summary(sbdb_summary)
 
-    raw_asterank_record = asterank_results[0]
-    normalized_asterank = normalize_asterank_record(raw_asterank_record)
+    print("\nJPL SBDB result selected:")
+    print(f"- spkid: {normalized_sbdb.get('spkid')}")
+    print(f"- object_fullname: {normalized_sbdb.get('object_fullname')}")
+    print(f"- primary_designation: {normalized_sbdb.get('primary_designation')}")
+    print(f"- name: {normalized_sbdb.get('name')}")
 
-    print("\nAsterank result selected:")
-    print(f"- object_fullname: {normalized_asterank.get('object_fullname')}")
-    print(f"- name: {normalized_asterank.get('name')}")
-    print(f"- primary_designation: {normalized_asterank.get('primary_designation')}")
+    enriched_profile = enrich_with_asterank_references(
+        profile=normalized_sbdb,
+        query=query,
+    )
 
-    jpl_identifier = choose_best_jpl_identifier(normalized_asterank)
+    jpl_cad_identifier = choose_jpl_cad_identifier(
+        normalized_sbdb_profile=normalized_sbdb,
+        original_query=query,
+    )
 
-    if not jpl_identifier:
-        print("\nCould not determine a JPL CAD identifier from the Asterank result.")
-        combined_profile = combine_normalized_records(normalized_asterank)
-        print_combined_profile(combined_profile)
-        return
-
-    print(f"\nUsing JPL CAD identifier: {jpl_identifier}")
+    print(f"\nUsing JPL CAD identifier: {jpl_cad_identifier}")
     print("Searching JPL CAD for upcoming Earth close approaches...")
 
     try:
-        cad_records = fetch_jpl_close_approaches(jpl_identifier)
+        cad_records = fetch_jpl_close_approaches(jpl_cad_identifier)
 
     except (JPLCADError, ValueError) as error:
-        print(f"JPL CAD search failed with identifier '{jpl_identifier}': {error}")
+        print(f"JPL CAD search failed with identifier '{jpl_cad_identifier}': {error}")
         cad_records = []
 
-    # Some provisional/un-numbered asteroids work better in JPL CAD with the
-    # original user query than with the identifier extracted from Asterank.
-    if not cad_records and query != jpl_identifier:
+    if not cad_records and query != jpl_cad_identifier:
         print(
-            f"No JPL CAD records found with '{jpl_identifier}'. "
+            f"No JPL CAD records found with '{jpl_cad_identifier}'. "
             f"Retrying with original query '{query}'..."
         )
 
@@ -221,8 +279,16 @@ def main() -> None:
 
     if not cad_records:
         print("No JPL CAD Earth close approaches found in the selected date window.")
-        combined_profile = combine_normalized_records(normalized_asterank)
+
+        combined_profile = combine_normalized_records(enriched_profile)
         print_combined_profile(combined_profile)
+
+        missing_data_report = analyze_missing_data(
+            profile=combined_profile,
+            upcoming_approaches=[],
+        )
+        print_missing_data_report(missing_data_report)
+
         return
 
     upcoming_approaches = select_upcoming_earth_approaches(
@@ -231,17 +297,25 @@ def main() -> None:
     )
     approach_summaries = summarize_close_approaches(upcoming_approaches)
 
+    selected_best_approach = select_closest_earth_approach(cad_records)
+    selected_best_summary = summarize_close_approach(selected_best_approach)
+    normalized_cad = normalize_jpl_cad_summary(selected_best_summary)
+
+    combined_profile = combine_normalized_records(
+        asteroid_record=enriched_profile,
+        close_approach_record=normalized_cad,
+    )
+
     print(f"\nFound {len(cad_records)} JPL CAD close-approach event(s).")
     print_upcoming_approaches(approach_summaries)
 
-    # For the combined normalized profile, use the first upcoming approach
-    # as the selected close-approach opportunity.
-    selected_approach_summary = approach_summaries[0] if approach_summaries else None
-    normalized_cad = normalize_jpl_cad_summary(selected_approach_summary)
-
-    combined_profile = combine_normalized_records(
-        asteroid_record=normalized_asterank,
-        close_approach_record=normalized_cad,
+    print("\nSelected/best close approach for scoring:")
+    print(f"- body: {normalized_cad.get('selected_close_approach_body')}")
+    print(f"- date: {normalized_cad.get('selected_close_approach_date')}")
+    print(f"- distance AU: {normalized_cad.get('selected_close_approach_distance_au')}")
+    print(
+        "- relative velocity km/s: "
+        f"{normalized_cad.get('selected_close_approach_relative_velocity_km_s')}"
     )
 
     print_combined_profile(combined_profile)
@@ -251,6 +325,7 @@ def main() -> None:
         upcoming_approaches=approach_summaries,
     )
     print_missing_data_report(missing_data_report)
+
 
 if __name__ == "__main__":
     main()

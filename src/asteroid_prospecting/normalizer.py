@@ -244,6 +244,7 @@ def normalize_jpl_sbdb_summary(sbdb_summary: dict[str, Any]) -> dict[str, Any]:
         "perihelion_au": _to_float(sbdb_summary.get("perihelion_au")),
         "aphelion_au": _to_float(sbdb_summary.get("aphelion_au")),
         "orbital_period_days": _to_float(sbdb_summary.get("orbital_period_days")),
+        "earth_moid_au": _to_float(sbdb_summary.get("earth_moid_au")),
 
         # Physical fields
         "absolute_magnitude_h": _to_float(sbdb_summary.get("absolute_magnitude_h")),
