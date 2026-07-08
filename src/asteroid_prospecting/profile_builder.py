@@ -170,6 +170,14 @@ def build_asteroid_profile(
     sbdb_summary = summarize_jpl_sbdb_profile(raw_sbdb_profile)
     normalized_sbdb = normalize_jpl_sbdb_summary(sbdb_summary)
 
+    if not any(
+            normalized_sbdb.get(field)
+            for field in ["spkid", "object_fullname", "primary_designation"]
+    ):
+        raise ProfileBuilderError(
+            f"No valid asteroid profile found for query: {cleaned_query}"
+        )
+
     source_status["sbdb"] = "JPL SBDB profile loaded."
 
     enriched_profile = enrich_with_asterank_references(

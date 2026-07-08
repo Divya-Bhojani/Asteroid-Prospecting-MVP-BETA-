@@ -10,6 +10,7 @@ from asteroid_prospecting.public_api import (
     build_combined_profile,
 )
 
+from asteroid_prospecting.orbit_plot import create_orbit_plot
 
 st.set_page_config(
     page_title="NEO Atlas",
@@ -122,6 +123,36 @@ def inject_custom_css() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+
+def is_empty_profile(profile_view: dict[str, Any]) -> bool:
+    """
+    Return True if the generated profile does not contain enough real asteroid data.
+
+    This prevents the UI from rendering an empty profile when the user enters
+    a typo or an object name that could not be resolved properly.
+    """
+
+    identity = profile_view.get("identity", {})
+    orbit = profile_view.get("orbit", {})
+
+    required_identity_fields = [
+        "spkid",
+        "object_fullname",
+        "primary_designation",
+    ]
+
+    required_orbit_fields = [
+        "orbit_class",
+        "semi_major_axis_au",
+        "eccentricity",
+        "inclination_deg",
+    ]
+
+    has_identity = any(identity.get(field) not in [None, ""] for field in required_identity_fields)
+    has_orbit = any(orbit.get(field) not in [None, ""] for field in required_orbit_fields)
+
+    return not has_identity and not has_orbit
 
 
 def format_value(value: Any) -> str:
@@ -238,6 +269,28 @@ def display_close_approaches(close_approaches: list[dict[str, Any]]) -> None:
     df = df.rename(columns=rename_map)
 
     st.dataframe(df, use_container_width=True)
+
+
+def display_orbit_plot(profile_view: dict[str, Any]) -> None:
+    """
+    Display a simplified orbit visualization for the searched asteroid.
+    """
+
+    st.subheader("Orbit Visualization")
+
+    fig = create_orbit_plot(profile_view)
+
+    if fig is None:
+        st.info(
+            "Orbit plot unavailable because semi-major axis or eccentricity is missing."
+        )
+        return
+
+    st.pyplot(fig, use_container_width=True)
+
+    st.caption(
+        "Simplified 2D orbit visualization based on orbital elements. "
+    )
 
 
 def display_missing_data(missing_data: dict[str, Any]) -> None:
@@ -430,6 +483,16 @@ def main() -> None:
             st.error(f"Profile build failed: {error}")
             return
 
+    if is_empty_profile(profile_view):
+        st.error(
+            "No valid asteroid profile was found. "
+            "Please check the spelling or try an official asteroid designation."
+        )
+        st.info(
+            "Examples: Bennu, Apophis, Ryugu, 1991 VG, 2024 YR4, 101955, 99942"
+        )
+        return
+
     st.success("Profile generated successfully.")
 
     display_reference_warning()
@@ -470,11 +533,18 @@ def main() -> None:
 
     st.subheader("Selected / Best Close Approach")
 
-    selected = profile_view["selected_close_approach"]
-    if selected:
-        display_key_value_section("Selected Close Approach", selected)
-    else:
-        st.info("No selected close approach available.")
+    selected_col, orbit_plot_col = st.columns([1, 1])
+
+    with selected_col:
+        selected = profile_view["selected_close_approach"]
+
+        if selected:
+            display_key_value_section("Selected Close Approach", selected)
+        else:
+            st.info("No selected close approach available.")
+
+    with orbit_plot_col:
+        display_orbit_plot(profile_view)
 
     st.divider()
 
