@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from asteroid_prospecting.profile_view import build_profile_view
 from asteroid_prospecting.confidence import print_confidence_report
 from asteroid_prospecting.missing_data import print_missing_data_report
 from asteroid_prospecting.normalizer import get_missing_fields
@@ -165,6 +166,24 @@ def main() -> None:
     print_combined_profile(result["combined_profile"])
     print_missing_data_report(result["missing_data_report"])
     print_confidence_report({"profile_confidence": result["confidence"]})
+
+    profile_view = build_profile_view(result)
+
+    print("\n" + "=" * 70)
+    print("Website-Ready Profile View")
+    print("=" * 70)
+
+    print("\nTop-level sections:")
+    for key in profile_view.keys():
+        print(f"- {key}")
+
+    print("\nIdentity section preview:")
+    for key, value in profile_view["identity"].items():
+        print(f"- {key}: {value}")
+
+    print("\nConfidence section preview:")
+    for key, value in profile_view["confidence"].items():
+        print(f"- {key}: {value}")
 
 
 if __name__ == "__main__":
