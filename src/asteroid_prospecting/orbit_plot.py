@@ -78,7 +78,7 @@ def create_orbit_plot(profile_view: dict[str, Any]) -> Figure | None:
     ax.plot(x_earth, y_earth, linestyle="--", linewidth=1.5, label="Earth orbit (1 AU)")
     ax.plot(x_asteroid, y_asteroid, linewidth=2.0, label=f"{object_name} orbit")
 
-    ax.scatter([0], [0], s=120, marker="o", label="Sun")
+    ax.scatter([0], [0], s=120, marker="o", label="Sun", color="yellow")
 
     # Mark perihelion and aphelion.
     perihelion_x = a * (1 - e)
@@ -110,21 +110,8 @@ def create_orbit_plot(profile_view: dict[str, Any]) -> Figure | None:
 
     ax.grid(True, alpha=0.2)
 
-    legend = ax.legend(
-        loc="upper right",
-        frameon=True,
-        facecolor="#151B2E",
-        edgecolor="#475569",
-        fontsize=7,
-        markerscale=0.7,
-        borderpad=0.4,
-        labelspacing=0.3,
-        handlelength=1.2,
-        handletextpad=0.4,
-    )
+    # No legend inside the plot; the Streamlit app explains the lines below.
 
-    for text in legend.get_texts():
-        text.set_color("white")
 
     fig.tight_layout()
 

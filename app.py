@@ -286,10 +286,14 @@ def display_orbit_plot(profile_view: dict[str, Any]) -> None:
         )
         return
 
-    st.pyplot(fig, use_container_width=True)
+    st.pyplot(fig, use_container_width=True, clear_figure=True)
+    import matplotlib.pyplot as plt
+    plt.close(fig)
 
     st.caption(
-        "Simplified 2D orbit visualization based on orbital elements. "
+        "Blue dashed circle: Earth orbit (1 AU). Orange ellipse: asteroid orbit."
+        "Yellow Dot: Sun. Orange Dot: perihelion. Green Got: aphelion."
+        "Simplified 2D visualization, not a full ephemeris or mission trajectory."
     )
 
 
