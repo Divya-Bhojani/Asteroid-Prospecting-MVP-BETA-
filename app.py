@@ -19,6 +19,54 @@ st.set_page_config(
 )
 
 
+def inject_custom_css() -> None:
+    """
+    Add lightweight custom styling for the Streamlit demo.
+    """
+
+    st.markdown(
+        """
+        <style>
+        .main-title {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 0.2rem;
+        }
+
+        .subtitle {
+            font-size: 1.15rem;
+            color: #CBD5E1;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-box {
+            padding: 1.5rem;
+            border-radius: 1rem;
+            background: linear-gradient(135deg, #111827 0%, #1E1B4B 100%);
+            border: 1px solid #312E81;
+            margin-bottom: 1.5rem;
+        }
+
+        .warning-box {
+            padding: 1rem;
+            border-radius: 0.75rem;
+            background-color: #2A1F12;
+            border: 1px solid #92400E;
+            color: #FDE68A;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .section-note {
+            color: #94A3B8;
+            font-size: 0.95rem;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def format_value(value: Any) -> str:
     """
     Format missing values cleanly for display.
@@ -144,29 +192,39 @@ def display_reference_warning() -> None:
     Display scientific/economic caution note.
     """
 
-    st.warning(
-        "Economic value, profit, score, and delta-v fields are reference indicators only. "
-        "They are not confirmed mineable value, validated profit, or a complete mission design."
+    st.markdown(
+        """
+        <div class="warning-box">
+            <strong>Reference indicator warning:</strong><br>
+            Economic value, profit, score, and delta-v fields are reference indicators only.
+            They are not confirmed mineable value, validated profit, or a complete mission design.
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 
 def main() -> None:
-    st.title("Asteroid Prospecting MVP")
+    inject_custom_css()
 
-    st.write(
-        "Search near-Earth asteroids and generate a source-aware profile using "
-        "public asteroid data."
-    )
-
-    st.write(
-        "This tool combines asteroid identity, orbital parameters, physical properties, "
-        "upcoming Earth close approaches, missing-data checks, and profile confidence "
-        "scoring into one readable view."
-    )
-
-    st.caption(
-        "Early-stage research and intelligence tool. This does not claim that any "
-        "asteroid is mineable or commercially valuable."
+    st.markdown(
+        """
+        <div class="hero-box">
+            <div class="main-title">Asteroid Prospecting MVP</div>
+            <div class="subtitle">
+                Search near-Earth asteroids and generate a source-aware intelligence profile
+                using public asteroid data.
+            </div>
+            <div class="section-note">
+                This tool combines identity, orbital parameters, physical properties,
+                upcoming Earth close approaches, missing-data checks, and profile confidence
+                scoring into one readable view.
+                <br><br>
+                Early-stage research and intelligence tool.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
     query = st.text_input(
