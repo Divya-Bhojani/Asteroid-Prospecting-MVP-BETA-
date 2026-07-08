@@ -19,6 +19,57 @@ st.set_page_config(
 )
 
 
+DISPLAY_LABELS = {
+    # Identity
+    "spkid": "SPK ID",
+    "object_fullname": "Object",
+    "primary_designation": "Designation",
+    "name": "Name",
+    "neo": "NEO",
+    "pha": "PHA",
+    "orbit_class": "Orbit Class",
+
+    # Orbit
+    "orbit_id": "Orbit ID",
+    "semi_major_axis_au": "a (AU)",
+    "eccentricity": "e",
+    "inclination_deg": "i (deg)",
+    "perihelion_au": "q (AU)",
+    "aphelion_au": "Q (AU)",
+    "earth_moid_au": "Earth MOID (AU)",
+    "orbital_period_days": "Period (days)",
+    "condition_code": "Condition Code",
+    "data_arc_span_days": "Data Arc (days)",
+    "observations_used_total": "Observations Used",
+    "orbit_solution_date": "Orbit Solution Date",
+
+    # Physical
+    "absolute_magnitude_h": "H magnitude",
+    "estimated_diameter_km": "Diameter (km)",
+    "albedo": "Albedo",
+    "rotation_period_hours": "Rotation Period (hours)",
+    "selected_spectral_type": "Spectral Type",
+    "taxonomy_system": "Taxonomy Source",
+
+    # Reference indicators
+    "delta_v_reference": "Δv Reference (km/s)",
+    "economic_value_reference": "Estimated Value Reference",
+    "economic_profit_reference": "Estimated Profit Reference",
+    "external_asterank_score": "Asterank Score Reference",
+
+    # Close approach
+    "selected_close_approach_body": "Body",
+    "selected_close_approach_date": "Date",
+    "selected_close_approach_distance_au": "Distance (AU)",
+    "selected_close_approach_relative_velocity_km_s": "Relative Velocity (km/s)",
+
+    # Sources
+    "source": "Primary Source",
+    "enrichment_source": "Enrichment Source",
+    "close_approach_source": "Close Approach Source",
+}
+
+
 def inject_custom_css() -> None:
     """
     Add lightweight custom styling for the Streamlit demo.
@@ -77,6 +128,13 @@ def format_value(value: Any) -> str:
 
     return str(value)
 
+def format_label(key: str) -> str:
+    """
+    Convert backend field names into user-friendly display labels.
+    """
+
+    return DISPLAY_LABELS.get(key, key.replace("_", " ").title())
+
 
 def display_key_value_section(title: str, data: dict[str, Any]) -> None:
     """
@@ -90,7 +148,8 @@ def display_key_value_section(title: str, data: dict[str, Any]) -> None:
         return
 
     for key, value in data.items():
-        st.write(f"**{key}:** {format_value(value)}")
+        label = format_label(key)
+        st.write(f"**{label}:** {format_value(value)}")
 
 
 def display_close_approaches(close_approaches: list[dict[str, Any]]) -> None:
@@ -110,7 +169,7 @@ def display_close_approaches(close_approaches: list[dict[str, Any]]) -> None:
         "selected_close_approach_body": "Body",
         "selected_close_approach_date": "Date",
         "selected_close_approach_distance_au": "Distance (AU)",
-        "selected_close_approach_relative_velocity_km_s": "Relative velocity (km/s)",
+        "selected_close_approach_relative_velocity_km_s": "Relative Velocity (km/s)",
     }
 
     df = df.rename(columns=rename_map)
