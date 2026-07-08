@@ -20,7 +20,7 @@ from asteroid_prospecting.data_sources.jpl_sbdb import (
     summarize_jpl_sbdb_profile,
 )
 
-from asteroid_prospecting.confidence import compute_profile_confidence_score
+from asteroid_prospecting.confidence import compute_profile_confidence
 
 from asteroid_prospecting.missing_data import analyze_missing_data
 from asteroid_prospecting.normalizer import (
@@ -216,9 +216,10 @@ def build_asteroid_profile(
             upcoming_approaches=[],
         )
 
-        confidence_report = compute_profile_confidence_score(
+        confidence_result = compute_profile_confidence(
             profile=combined_profile,
             missing_data_report=missing_data_report,
+            upcoming_approaches=[],
         )
 
         return {
@@ -226,7 +227,7 @@ def build_asteroid_profile(
             "upcoming_approaches": [],
             "selected_best_approach": None,
             "missing_data_report": missing_data_report,
-            "confidence_report": confidence_report,
+            "confidence": confidence_result["profile_confidence"],
             "source_status": source_status,
         }
 
@@ -250,9 +251,10 @@ def build_asteroid_profile(
         upcoming_approaches=upcoming_approaches,
     )
 
-    confidence_report = compute_profile_confidence_score(
+    confidence_result = compute_profile_confidence(
         profile=combined_profile,
         missing_data_report=missing_data_report,
+        upcoming_approaches=upcoming_approaches,
     )
 
     source_status["jpl_cad"] = (
@@ -264,6 +266,6 @@ def build_asteroid_profile(
         "upcoming_approaches": upcoming_approaches,
         "selected_best_approach": normalized_cad,
         "missing_data_report": missing_data_report,
-        "confidence_report": confidence_report,
+        "confidence": confidence_result["profile_confidence"],
         "source_status": source_status,
     }

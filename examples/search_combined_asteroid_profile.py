@@ -164,7 +164,7 @@ def main() -> None:
     print_selected_best_approach(result["selected_best_approach"])
     print_combined_profile(result["combined_profile"])
     print_missing_data_report(result["missing_data_report"])
-    print_confidence_report(result["confidence_report"])
+    print_confidence_report({"profile_confidence": result["confidence"]})
 
 
 if __name__ == "__main__":
