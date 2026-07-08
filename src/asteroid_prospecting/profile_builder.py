@@ -83,15 +83,16 @@ def enrich_with_asterank_references(
     try:
         asterank_results = search_asterank_by_name(query, limit=1)
 
-    except (AsterankAPIError, ValueError) as error:
+
+    except (AsterankAPIError, ValueError):
         enriched_profile["enrichment_source"] = None
-        enriched_profile["enrichment_status"] = f"Asterank enrichment skipped: {error}"
+        enriched_profile["enrichment_status"] = "Asterank enrichment skipped."
         return enriched_profile
 
     if not asterank_results:
         enriched_profile["enrichment_source"] = None
         enriched_profile["enrichment_status"] = (
-            "Asterank enrichment skipped: no matching Asterank result found."
+            "Asterank enrichment skipped: No matching Asterank result found."
         )
         return enriched_profile
 

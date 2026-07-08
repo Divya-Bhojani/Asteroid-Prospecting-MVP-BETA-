@@ -5,11 +5,10 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from asteroid_prospecting.profile_builder import (
+from asteroid_prospecting.public_api import (
     ProfileBuilderError,
-    build_asteroid_profile,
+    build_combined_profile,
 )
-from asteroid_prospecting.profile_view import build_profile_view
 
 
 st.set_page_config(
@@ -67,6 +66,13 @@ DISPLAY_LABELS = {
     "source": "Primary Source",
     "enrichment_source": "Enrichment Source",
     "close_approach_source": "Close Approach Source",
+
+    # Source status
+    "query": "Query",
+    "sbdb": "SBDB",
+    "asterank_enrichment": "Asterank Enrichment",
+    "jpl_cad": "JPL CAD",
+    "jpl_cad_identifier": "JPL CAD Identifier",
 }
 
 
@@ -128,6 +134,63 @@ def format_value(value: Any) -> str:
 
     return str(value)
 
+def format_compact_number(value: Any) -> str:
+    """
+    Format large numbers using K, M, B, T.
+    """
+
+    if value is None or value == "":
+        return "Not available"
+
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+
+    abs_number = abs(number)
+
+    if abs_number >= 1_000_000_000_000:
+        return f"{number / 1_000_000_000_000:.2f}T"
+    if abs_number >= 1_000_000_000:
+        return f"{number / 1_000_000_000:.2f}B"
+    if abs_number >= 1_000_000:
+        return f"{number / 1_000_000:.2f}M"
+    if abs_number >= 1_000:
+        return f"{number / 1_000:.2f}K"
+
+    return f"{number:.2f}"
+
+
+def format_money_reference(value: Any) -> str:
+    """
+    Format economic reference values with a dollar sign and compact units.
+    """
+
+    compact_value = format_compact_number(value)
+
+    if compact_value == "Not available":
+        return compact_value
+
+    return f"${compact_value}"
+
+
+def format_display_value(key: str, value: Any) -> str:
+    """
+    Format values based on the field being displayed.
+    """
+
+    if key in {
+        "economic_value_reference",
+        "economic_profit_reference",
+    }:
+        return format_money_reference(value)
+
+    if key == "external_asterank_score":
+        return format_compact_number(value)
+
+    return format_value(value)
+
+
 def format_label(key: str) -> str:
     """
     Convert backend field names into user-friendly display labels.
@@ -149,7 +212,7 @@ def display_key_value_section(title: str, data: dict[str, Any]) -> None:
 
     for key, value in data.items():
         label = format_label(key)
-        st.write(f"**{label}:** {format_value(value)}")
+        st.write(f"**{label}:** {format_display_value(key, value)}")
 
 
 def display_close_approaches(close_approaches: list[dict[str, Any]]) -> None:
@@ -214,9 +277,40 @@ def display_missing_data(missing_data: dict[str, Any]) -> None:
         st.write("- None")
 
 
-def display_confidence(confidence: dict[str, Any]) -> None:
+def extract_missing_field_groups(missing_data: dict[str, Any]) -> dict[str, list[str]]:
     """
-    Display profile confidence score and reasons.
+    Extract grouped missing fields from the missing-data report.
+    """
+
+    if not missing_data:
+        return {}
+
+    grouped_missing = {}
+
+    section_map = {
+        "critical": "Critical",
+        "physical_resource": "Physical / Resource",
+        "accessibility": "Accessibility",
+        "data_quality": "Data Quality",
+        "economic_reference": "Reference Indicators",
+    }
+
+    for key, display_name in section_map.items():
+        section = missing_data.get(key, {})
+        missing_fields = section.get("missing", [])
+
+        if missing_fields:
+            grouped_missing[display_name] = missing_fields
+
+    return grouped_missing
+
+
+def display_confidence(
+    confidence: dict[str, Any],
+    missing_data: dict[str, Any],
+) -> None:
+    """
+    Display profile confidence score, reasons, and a separate missing-fields panel.
     """
 
     st.subheader("Profile Confidence")
@@ -229,21 +323,45 @@ def display_confidence(confidence: dict[str, Any]) -> None:
     level = confidence.get("level", "N/A")
     reasons = confidence.get("reasons", [])
 
-    col1, col2 = st.columns(2)
+    # Keep confidence reasons cleaner by removing missing-field lines.
+    filtered_reasons = [
+        reason for reason in reasons
+        if not str(reason).startswith("Missing ")
+    ]
 
-    with col1:
+    missing_groups = extract_missing_field_groups(missing_data)
+
+    # First row: metrics only
+    metric_col1, metric_col2 = st.columns(2)
+
+    with metric_col1:
         st.metric("Confidence Score", f"{score} / 100")
 
-    with col2:
+    with metric_col2:
         st.metric("Confidence Level", level)
 
-    st.write("**Reasons:**")
+    # Second row: reasons and missing fields aligned
+    reasons_col, missing_col = st.columns([1.3, 1])
 
-    if reasons:
-        for reason in reasons:
-            st.write(f"- {reason}")
-    else:
-        st.write("- No confidence reasons available.")
+    with reasons_col:
+        st.write("**Reasons:**")
+
+        if filtered_reasons:
+            for reason in filtered_reasons:
+                st.write(f"- {reason}")
+        else:
+            st.write("- No confidence reasons available.")
+
+    with missing_col:
+        st.write("**Missing Fields:**")
+
+        if missing_groups:
+            for group_name, fields in missing_groups.items():
+                st.write(f"**{group_name}**")
+                for field in fields:
+                    st.write(f"- {field}")
+        else:
+            st.write("- No missing fields.")
 
 
 def display_reference_warning() -> None:
@@ -269,7 +387,7 @@ def main() -> None:
     st.markdown(
         """
         <div class="hero-box">
-            <div class="main-title">Asteroid Prospecting MVP</div>
+            <div class="main-title">NEO Atlas</div>
             <div class="subtitle">
                 Search near-Earth asteroids and generate a source-aware intelligence profile
                 using public asteroid data.
@@ -286,16 +404,16 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    query = st.text_input(
-        "Enter asteroid name or designation",
-        value="Bennu",
-        placeholder="Examples: Bennu, Apophis, Ryugu, 1991 VG, 2024 YR4",
-    )
+    with st.form("asteroid_search_form"):
+        query = st.text_input(
+            "Enter asteroid name or designation",
+            placeholder="Examples: Bennu, Apophis, Ryugu, 1991 VG, 2024 YR4",
+        )
 
-    generate_button = st.button("Generate asteroid profile")
+        generate_button = st.form_submit_button("Generate asteroid profile")
 
     if not generate_button:
-        st.info("Enter an asteroid name or designation, then click Generate.")
+        st.info("Enter an asteroid name or designation, then press Enter or click Generate.")
         return
 
     cleaned_query = query.strip()
@@ -306,8 +424,7 @@ def main() -> None:
 
     with st.spinner(f"Building asteroid intelligence profile for {cleaned_query}..."):
         try:
-            profile_result = build_asteroid_profile(cleaned_query)
-            profile_view = build_profile_view(profile_result)
+            profile_view = build_combined_profile(cleaned_query)
 
         except (ProfileBuilderError, ValueError) as error:
             st.error(f"Profile build failed: {error}")
@@ -361,7 +478,10 @@ def main() -> None:
 
     st.divider()
 
-    display_confidence(profile_view["confidence"])
+    display_confidence(
+        profile_view["confidence"],
+        profile_view["missing_data"],
+    )
 
     st.divider()
 
