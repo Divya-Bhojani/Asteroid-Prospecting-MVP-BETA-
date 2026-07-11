@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from asteroid_prospecting.composition import infer_composition_profile
 
 
 def _to_float(value: Any) -> float | None:
@@ -211,10 +212,27 @@ def normalize_jpl_sbdb_summary(sbdb_summary: dict[str, Any]) -> dict[str, Any]:
     Asterank remains useful as an optional enrichment/reference source.
     """
 
+
+
     derived_name = _clean_text(sbdb_summary.get("name")) or _derive_name_from_fullname(
         sbdb_summary.get("object_fullname"),
         sbdb_summary.get("primary_designation"),
     )
+
+    selected_spectral_type = _clean_text(
+        sbdb_summary.get("spectral_type_smassii")
+    ) or _clean_text(
+        sbdb_summary.get("spectral_type_tholen")
+    )
+
+    taxonomy_system = None
+    if _clean_text(sbdb_summary.get("spectral_type_smassii")):
+        taxonomy_system = "JPL SBDB/SMASSII"
+    elif _clean_text(sbdb_summary.get("spectral_type_tholen")):
+        taxonomy_system = "JPL SBDB/Tholen"
+
+    composition_profile = infer_composition_profile(selected_spectral_type)
+
 
     return {
         # Identity fields
@@ -257,9 +275,13 @@ def normalize_jpl_sbdb_summary(sbdb_summary: dict[str, Any]) -> dict[str, Any]:
         ),
 
         # Resource/taxonomy fields
-        # SBDB may not always provide spectral taxonomy directly in the summary yet.
-        "selected_spectral_type": None,
-        "taxonomy_system": None,
+        "selected_spectral_type": selected_spectral_type,
+        "taxonomy_system": taxonomy_system,
+        "composition_reference": composition_profile["composition_reference"],
+        "possible_minerals_reference": composition_profile[
+            "possible_minerals_reference"
+        ],
+        "composition_note": composition_profile["composition_note"],
 
         # Asterank enrichment fields are not filled by SBDB.
         # They can be added later by optional Asterank enrichment.

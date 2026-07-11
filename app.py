@@ -2,15 +2,16 @@ from __future__ import annotations
 
 from typing import Any
 
+import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
+from asteroid_prospecting.orbit_plot import create_orbit_plot
 from asteroid_prospecting.public_api import (
     ProfileBuilderError,
     build_combined_profile,
 )
 
-from asteroid_prospecting.orbit_plot import create_orbit_plot
 
 st.set_page_config(
     page_title="NEO Atlas",
@@ -44,12 +45,15 @@ DISPLAY_LABELS = {
     "orbit_solution_date": "Orbit Solution Date",
 
     # Physical
-    "absolute_magnitude_h": "H magnitude",
+    "absolute_magnitude_h": "H Magnitude",
     "estimated_diameter_km": "Diameter (km)",
     "albedo": "Albedo",
     "rotation_period_hours": "Rotation Period (hours)",
     "selected_spectral_type": "Spectral Type",
     "taxonomy_system": "Taxonomy Source",
+    "composition_reference": "Composition Reference",
+    "possible_minerals_reference": "Possible Minerals / Materials",
+    "composition_note": "Composition Note",
 
     # Reference indicators
     "delta_v_reference": "Δv Reference (km/s)",
@@ -62,13 +66,11 @@ DISPLAY_LABELS = {
     "selected_close_approach_date": "Date",
     "selected_close_approach_distance_au": "Distance (AU)",
     "selected_close_approach_relative_velocity_km_s": "Relative Velocity (km/s)",
+    "close_approach_source": "Close Approach Source",
 
     # Sources
     "source": "Primary Source",
     "enrichment_source": "Enrichment Source",
-    "close_approach_source": "Close Approach Source",
-
-    # Source status
     "query": "Query",
     "sbdb": "SBDB",
     "asterank_enrichment": "Asterank Enrichment",
@@ -79,30 +81,96 @@ DISPLAY_LABELS = {
 
 def inject_custom_css() -> None:
     """
-    Add lightweight custom styling for the Streamlit demo.
+    Add custom styling for the Streamlit demo.
     """
 
     st.markdown(
         """
         <style>
-        .main-title {
-            font-size: 3rem;
-            font-weight: 800;
-            margin-bottom: 0.2rem;
+        .main .block-container {
+            padding-top: 2rem;
+            padding-bottom: 3rem;
+            max-width: 1280px;
         }
 
-        .subtitle {
-            font-size: 1.15rem;
-            color: #CBD5E1;
-            margin-bottom: 1.5rem;
+        .hero-section {
+            text-align: center;
+            padding: 2rem 1rem 1.5rem 1rem;
         }
 
-        .hero-box {
-            padding: 1.5rem;
+        .hero-title {
+            font-size: 2.8rem;
+            font-weight: 850;
+            letter-spacing: -0.04em;
+            margin-bottom: 0.5rem;
+        }
+
+        .hero-subtitle {
+            max-width: 780px;
+            margin: 0 auto;
+            color: #94A3B8;
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.14);
+            color: #4ADE80;
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+
+        .metric-card {
+            background: #111827;
+            border: 1px solid #263244;
             border-radius: 1rem;
-            background: linear-gradient(135deg, #111827 0%, #1E1B4B 100%);
-            border: 1px solid #312E81;
-            margin-bottom: 1.5rem;
+            padding: 1rem 1.1rem;
+            min-height: 120px;
+        }
+
+        .metric-card-blue {
+            border-top: 3px solid #3B82F6;
+        }
+
+        .metric-card-green {
+            border-top: 3px solid #22C55E;
+        }
+
+        .metric-card-orange {
+            border-top: 3px solid #F59E0B;
+        }
+
+        .metric-card-purple {
+            border-top: 3px solid #8B5CF6;
+        }
+
+        .metric-label {
+            color: #94A3B8;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 0.35rem;
+        }
+
+        .metric-value {
+            color: #F8FAFC;
+            font-size: 1.7rem;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .section-card {
+            background: #111827;
+            border: 1px solid #263244;
+            border-radius: 1rem;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
         }
 
         .warning-box {
@@ -115,9 +183,14 @@ def inject_custom_css() -> None:
             margin-bottom: 1rem;
         }
 
-        .section-note {
+        .small-muted {
             color: #94A3B8;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
+        }
+
+        div[data-testid="stTabs"] button {
+            font-size: 1rem;
+            font-weight: 700;
         }
         </style>
         """,
@@ -125,34 +198,12 @@ def inject_custom_css() -> None:
     )
 
 
-def is_empty_profile(profile_view: dict[str, Any]) -> bool:
+def format_label(key: str) -> str:
     """
-    Return True if the generated profile does not contain enough real asteroid data.
-
-    This prevents the UI from rendering an empty profile when the user enters
-    a typo or an object name that could not be resolved properly.
+    Convert backend field names into user-friendly display labels.
     """
 
-    identity = profile_view.get("identity", {})
-    orbit = profile_view.get("orbit", {})
-
-    required_identity_fields = [
-        "spkid",
-        "object_fullname",
-        "primary_designation",
-    ]
-
-    required_orbit_fields = [
-        "orbit_class",
-        "semi_major_axis_au",
-        "eccentricity",
-        "inclination_deg",
-    ]
-
-    has_identity = any(identity.get(field) not in [None, ""] for field in required_identity_fields)
-    has_orbit = any(orbit.get(field) not in [None, ""] for field in required_orbit_fields)
-
-    return not has_identity and not has_orbit
+    return DISPLAY_LABELS.get(key, key.replace("_", " ").title())
 
 
 def format_value(value: Any) -> str:
@@ -163,7 +214,11 @@ def format_value(value: Any) -> str:
     if value is None or value == "":
         return "Not available"
 
+    if isinstance(value, list):
+        return ", ".join(str(item) for item in value)
+
     return str(value)
+
 
 def format_compact_number(value: Any) -> str:
     """
@@ -222,12 +277,38 @@ def format_display_value(key: str, value: Any) -> str:
     return format_value(value)
 
 
-def format_label(key: str) -> str:
+def is_empty_profile(profile_view: dict[str, Any]) -> bool:
     """
-    Convert backend field names into user-friendly display labels.
+    Return True if the generated profile does not contain enough real asteroid data.
     """
 
-    return DISPLAY_LABELS.get(key, key.replace("_", " ").title())
+    identity = profile_view.get("identity", {})
+    orbit = profile_view.get("orbit", {})
+
+    required_identity_fields = [
+        "spkid",
+        "object_fullname",
+        "primary_designation",
+    ]
+
+    required_orbit_fields = [
+        "orbit_class",
+        "semi_major_axis_au",
+        "eccentricity",
+        "inclination_deg",
+    ]
+
+    has_identity = any(
+        identity.get(field) not in [None, ""]
+        for field in required_identity_fields
+    )
+
+    has_orbit = any(
+        orbit.get(field) not in [None, ""]
+        for field in required_orbit_fields
+    )
+
+    return not has_identity and not has_orbit
 
 
 def display_key_value_section(title: str, data: dict[str, Any]) -> None:
@@ -243,7 +324,8 @@ def display_key_value_section(title: str, data: dict[str, Any]) -> None:
 
     for key, value in data.items():
         label = format_label(key)
-        st.write(f"**{label}:** {format_display_value(key, value)}")
+        display_value = format_display_value(key, value)
+        st.write(f"**{label}:** {display_value}")
 
 
 def display_close_approaches(close_approaches: list[dict[str, Any]]) -> None:
@@ -271,30 +353,32 @@ def display_close_approaches(close_approaches: list[dict[str, Any]]) -> None:
     st.dataframe(df, use_container_width=True)
 
 
-def display_orbit_plot(profile_view: dict[str, Any]) -> None:
+def extract_missing_field_groups(missing_data: dict[str, Any]) -> dict[str, list[str]]:
     """
-    Display a simplified orbit visualization for the searched asteroid.
+    Extract grouped missing fields from the missing-data report.
     """
 
-    st.subheader("Orbit Visualization")
+    if not missing_data:
+        return {}
 
-    fig = create_orbit_plot(profile_view)
+    grouped_missing = {}
 
-    if fig is None:
-        st.info(
-            "Orbit plot unavailable because semi-major axis or eccentricity is missing."
-        )
-        return
+    section_map = {
+        "critical": "Critical",
+        "physical_resource": "Physical / Resource",
+        "accessibility": "Accessibility",
+        "data_quality": "Data Quality",
+        "economic_reference": "Reference Indicators",
+    }
 
-    st.pyplot(fig, use_container_width=True, clear_figure=True)
-    import matplotlib.pyplot as plt
-    plt.close(fig)
+    for key, display_name in section_map.items():
+        section = missing_data.get(key, {})
+        missing_fields = section.get("missing", [])
 
-    st.caption(
-        "Blue dashed circle: Earth orbit (1 AU). Orange ellipse: asteroid orbit."
-        "Yellow Dot: Sun. Orange Dot: perihelion. Green Got: aphelion."
-        "Simplified 2D visualization, not a full ephemeris or mission trajectory."
-    )
+        if missing_fields:
+            grouped_missing[display_name] = missing_fields
+
+    return grouped_missing
 
 
 def display_missing_data(missing_data: dict[str, Any]) -> None:
@@ -302,7 +386,7 @@ def display_missing_data(missing_data: dict[str, Any]) -> None:
     Display missing and weak data report.
     """
 
-    st.subheader("Missing / Weak Data")
+    st.subheader("Data Completeness & Caution Flags")
 
     if not missing_data:
         st.write("No missing-data report available.")
@@ -334,34 +418,6 @@ def display_missing_data(missing_data: dict[str, Any]) -> None:
         st.write("- None")
 
 
-def extract_missing_field_groups(missing_data: dict[str, Any]) -> dict[str, list[str]]:
-    """
-    Extract grouped missing fields from the missing-data report.
-    """
-
-    if not missing_data:
-        return {}
-
-    grouped_missing = {}
-
-    section_map = {
-        "critical": "Critical",
-        "physical_resource": "Physical / Resource",
-        "accessibility": "Accessibility",
-        "data_quality": "Data Quality",
-        "economic_reference": "Reference Indicators",
-    }
-
-    for key, display_name in section_map.items():
-        section = missing_data.get(key, {})
-        missing_fields = section.get("missing", [])
-
-        if missing_fields:
-            grouped_missing[display_name] = missing_fields
-
-    return grouped_missing
-
-
 def display_confidence(
     confidence: dict[str, Any],
     missing_data: dict[str, Any],
@@ -380,7 +436,6 @@ def display_confidence(
     level = confidence.get("level", "N/A")
     reasons = confidence.get("reasons", [])
 
-    # Keep confidence reasons cleaner by removing missing-field lines.
     filtered_reasons = [
         reason for reason in reasons
         if not str(reason).startswith("Missing ")
@@ -388,7 +443,6 @@ def display_confidence(
 
     missing_groups = extract_missing_field_groups(missing_data)
 
-    # First row: metrics only
     metric_col1, metric_col2 = st.columns(2)
 
     with metric_col1:
@@ -397,7 +451,6 @@ def display_confidence(
     with metric_col2:
         st.metric("Confidence Level", level)
 
-    # Second row: reasons and missing fields aligned
     reasons_col, missing_col = st.columns([1.3, 1])
 
     with reasons_col:
@@ -438,28 +491,202 @@ def display_reference_warning() -> None:
     )
 
 
-def main() -> None:
-    inject_custom_css()
+def display_orbit_plot(profile_view: dict[str, Any]) -> None:
+    """
+    Display a simplified orbit visualization for the searched asteroid.
+    """
+
+    st.subheader("Orbit Visualization")
+
+    fig = create_orbit_plot(profile_view)
+
+    if fig is None:
+        st.info(
+            "Orbit plot unavailable because semi-major axis or eccentricity is missing."
+        )
+        return
+
+    st.pyplot(fig, use_container_width=True, clear_figure=True)
+    plt.close(fig)
+
+    st.caption(
+        "Blue dashed circle: Earth orbit (1 AU). Orange ellipse: asteroid orbit. "
+        "Blue dot: Sun. Orange dot: perihelion. Green dot: aphelion. "
+        "Simplified 2D visualization, not a full ephemeris or mission trajectory."
+    )
+
+
+def display_sidebar() -> None:
+    """
+    Display the app sidebar.
+    """
+
+    with st.sidebar:
+        st.markdown("## ☄️ Asteroid Intel")
+        st.markdown("---")
+        st.markdown("**Navigation**")
+        st.markdown("- Search")
+        st.markdown("- Overview")
+        st.markdown("- Orbit")
+        st.markdown("- Close Approaches")
+        st.markdown("- Confidence")
+        st.markdown("- Sources")
+        st.markdown("---")
+        st.caption("Early-stage asteroid prospecting demo.")
+
+
+def display_hero() -> None:
+    """
+    Display the top hero section.
+    """
 
     st.markdown(
         """
-        <div class="hero-box">
-            <div class="main-title">NEO Atlas</div>
-            <div class="subtitle">
+        <div class="hero-section">
+            <div class="status-pill">● Live public data</div>
+            <div class="hero-title">☄️ NEO Atlas</div>
+            <div class="hero-subtitle">
                 Search near-Earth asteroids and generate a source-aware intelligence profile
-                using public asteroid data.
-            </div>
-            <div class="section-note">
-                This tool combines identity, orbital parameters, physical properties,
-                upcoming Earth close approaches, missing-data checks, and profile confidence
-                scoring into one readable view.
-                <br><br>
-                Early-stage research and intelligence tool.
+                using JPL SBDB, JPL CAD, and optional Asterank reference indicators.
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+
+def display_metric_cards(profile_view: dict[str, Any]) -> None:
+    """
+    Display top metric cards.
+    """
+
+    identity = profile_view["identity"]
+    confidence = profile_view["confidence"]
+
+    metric_col1, metric_col2, metric_col3, metric_col4 = st.columns(4)
+
+    with metric_col1:
+        st.markdown(
+            f"""
+            <div class="metric-card metric-card-blue">
+                <div class="metric-label">Object</div>
+                <div class="metric-value">
+                    {format_value(identity.get("name") or identity.get("primary_designation"))}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with metric_col2:
+        st.markdown(
+            f"""
+            <div class="metric-card metric-card-green">
+                <div class="metric-label">Orbit Class</div>
+                <div class="metric-value">{format_value(identity.get("orbit_class"))}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with metric_col3:
+        st.markdown(
+            f"""
+            <div class="metric-card metric-card-orange">
+                <div class="metric-label">PHA</div>
+                <div class="metric-value">{format_value(identity.get("pha"))}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with metric_col4:
+        st.markdown(
+            f"""
+            <div class="metric-card metric-card-purple">
+                <div class="metric-label">Confidence</div>
+                <div class="metric-value">{format_value(confidence.get("score"))}/100</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
+def display_profile_tabs(profile_view: dict[str, Any]) -> None:
+    """
+    Display the main profile sections in tabs.
+    """
+
+    overview_tab, orbit_tab, approach_tab, confidence_tab, sources_tab = st.tabs(
+        [
+            "🌍 Overview",
+            "🛰️ Orbit & Physical",
+            "☄️ Close Approaches",
+            "📊 Confidence",
+            "🧾 Sources & Warnings",
+        ]
+    )
+
+    with overview_tab:
+        left_col, right_col = st.columns(2)
+
+        with left_col:
+            display_key_value_section("Identity", profile_view["identity"])
+
+        with right_col:
+            display_key_value_section("Reference Indicators", profile_view["references"])
+
+    with orbit_tab:
+        left_col, right_col = st.columns(2)
+
+        with left_col:
+            display_key_value_section("Orbital Profile", profile_view["orbit"])
+
+        with right_col:
+            display_key_value_section("Physical Profile", profile_view["physical"])
+
+    with approach_tab:
+        display_close_approaches(profile_view["close_approaches"])
+
+        st.divider()
+
+        selected_col, orbit_plot_col = st.columns([1, 1])
+
+        with selected_col:
+            selected = profile_view["selected_close_approach"]
+
+            if selected:
+                display_key_value_section("Selected / Best Close Approach", selected)
+            else:
+                st.info("No selected close approach available.")
+
+        with orbit_plot_col:
+            display_orbit_plot(profile_view)
+
+    with confidence_tab:
+        display_confidence(
+            profile_view["confidence"],
+            profile_view["missing_data"],
+        )
+
+        st.divider()
+
+        display_missing_data(profile_view["missing_data"])
+
+    with sources_tab:
+        display_key_value_section("Source Notes", profile_view["sources"])
+
+        st.divider()
+
+        st.subheader("Warnings")
+        for warning in profile_view["warnings"]:
+            st.write(f"- {warning}")
+
+
+def main() -> None:
+    inject_custom_css()
+    display_sidebar()
+    display_hero()
 
     with st.form("asteroid_search_form"):
         query = st.text_input(
@@ -508,69 +735,11 @@ def main() -> None:
 
     st.header(format_value(title))
 
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.metric("NEO", format_value(identity.get("neo")))
-
-    with col2:
-        st.metric("PHA", format_value(identity.get("pha")))
-
-    with col3:
-        st.metric("Orbit Class", format_value(identity.get("orbit_class")))
+    display_metric_cards(profile_view)
 
     st.divider()
 
-    left_col, right_col = st.columns(2)
-
-    with left_col:
-        display_key_value_section("Identity", profile_view["identity"])
-        display_key_value_section("Physical Profile", profile_view["physical"])
-
-    with right_col:
-        display_key_value_section("Orbital Profile", profile_view["orbit"])
-        display_key_value_section("Reference Indicators", profile_view["references"])
-
-    st.divider()
-
-    display_close_approaches(profile_view["close_approaches"])
-
-    st.subheader("Selected / Best Close Approach")
-
-    selected_col, orbit_plot_col = st.columns([1, 1])
-
-    with selected_col:
-        selected = profile_view["selected_close_approach"]
-
-        if selected:
-            display_key_value_section("Selected Close Approach", selected)
-        else:
-            st.info("No selected close approach available.")
-
-    with orbit_plot_col:
-        display_orbit_plot(profile_view)
-
-    st.divider()
-
-    display_confidence(
-        profile_view["confidence"],
-        profile_view["missing_data"],
-    )
-
-    st.divider()
-
-    display_missing_data(profile_view["missing_data"])
-
-    st.divider()
-
-    display_key_value_section("Source Notes", profile_view["sources"])
-
-    st.divider()
-
-    st.subheader("Warnings")
-
-    for warning in profile_view["warnings"]:
-        st.write(f"- {warning}")
+    display_profile_tabs(profile_view)
 
 
 if __name__ == "__main__":

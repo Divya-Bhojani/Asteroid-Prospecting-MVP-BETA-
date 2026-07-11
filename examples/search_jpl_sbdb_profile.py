@@ -32,6 +32,8 @@ SUMMARY_FIELDS_TO_PRINT = [
     "estimated_diameter_km",
     "albedo",
     "rotation_period_hours",
+    "spectral_type_smassii",
+    "spectral_type_tholen",
     "source",
     "earth_moid_au"
 ]
@@ -61,6 +63,9 @@ NORMALIZED_FIELDS_TO_PRINT = [
     "rotation_period_hours",
     "selected_spectral_type",
     "taxonomy_system",
+    "composition_reference",
+    "possible_minerals_reference",
+    "composition_note",
     "delta_v_reference",
     "economic_value_reference",
     "economic_profit_reference",

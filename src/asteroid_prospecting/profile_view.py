@@ -70,6 +70,9 @@ def build_profile_view(profile_result: dict[str, Any]) -> dict[str, Any]:
             "rotation_period_hours",
             "selected_spectral_type",
             "taxonomy_system",
+            "composition_reference",
+            "possible_minerals_reference",
+            "composition_note",
         ],
     )
 

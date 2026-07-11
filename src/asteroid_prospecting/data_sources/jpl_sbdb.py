@@ -252,6 +252,10 @@ def summarize_jpl_sbdb_profile(raw_profile: dict[str, Any]) -> dict[str, Any]:
         "albedo": phys.get("albedo"),
         "rotation_period_hours": phys.get("rot_per"),
 
+        # Spectral / taxonomy parameters
+        "spectral_type_smassii": phys.get("spec_B"),
+        "spectral_type_tholen": phys.get("spec_T"),
+
         # Source tracking
         "source": "JPL SBDB API",
     }
