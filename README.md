@@ -1,4 +1,4 @@
-# Asteroid Prospecting MVP
+# Asteroid Prospecting MVP (BETA)
 
 Asteroid Prospecting MVP is an early-stage Python software project for building source-aware asteroid intelligence profiles.
 
